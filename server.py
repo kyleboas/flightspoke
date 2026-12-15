@@ -43,6 +43,27 @@ def setup(scope_dir, state_dir):
         STATIC[path] = (body, gzip.compress(body, 9), ctype)
 
 
+_names = (0, [])
+
+
+def search(q):
+    """airports with routes matching a code, name or city: exact codes first, then code prefixes, then names; big first"""
+    global _names
+    q = q.strip().upper()
+    if not q:
+        return []
+    if _names[0] != R.loaded:           # rebuilt with the routes: only the ~4,000 airports that have any
+        rows = [AIRPORTS.by_id[k] for k in R.dests if k in AIRPORTS.by_id]
+        _names = (R.loaded, [(a[0].upper(), (a[1] or "").upper(), f"{a[2]} {a[3] or ''}".upper(), a) for a in rows])
+    rank = []
+    for ident, iata, text, a in _names[1]:
+        r = 0 if q in (ident, iata) else 1 if ident.startswith(q) or iata.startswith(q) else 2 if q in text else None
+        if r is not None:
+            rank.append((r, -R.dests[a[0].upper()], a))
+    rank.sort(key=lambda t: t[:2])
+    return [[a[0], a[1], a[2], a[3], a[4], -n] for _, n, a in rank[:10]]
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -82,8 +103,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/airports":
             return self.send(200, R.index(), cache="max-age=600")
         if path == "/api/search":
-            return self.send(200, [[a[0], a[1], a[2], a[3], a[4], R.dests.get(a[0].upper(), 0)] for a in AIRPORTS.search(s("q", 40))
-                                   if a[0].upper() in R.dests][:10])
+            return self.send(200, search(s("q", 40)))
         if path == "/api/hub":
             return self.send(200, R.hub(s("id"), s("all") == "1"))
         if path == "/api/leg":
