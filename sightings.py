@@ -17,7 +17,7 @@ from collections import Counter
 from scope.core import gc_nm
 
 URL = "https://opendata.adsb.fi/api/v2/lat/{lat:.2f}/lon/{lon:.2f}/dist/250"
-UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/hubscope)"}
+UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/realworldhubs)"}
 FIRST_S, EVERY_S = 2, 10           # between requests: the first sweep, then steady
 SPACING_NM = 330                   # circle centres at least this far apart (circles are 250 nm)
 RECOUNT_S = 6 * 3600

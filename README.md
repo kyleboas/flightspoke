@@ -21,7 +21,7 @@ Check both out side by side:
 
 ```
 git clone https://github.com/kyleboas/scope
-git clone https://github.com/kyleboas/hubscope
+git clone https://github.com/kyleboas/realworldhubs hubscope
 python3 hubscope/server.py --port 8809     # Python 3.10+, standard library only
 ```
 

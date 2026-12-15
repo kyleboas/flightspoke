@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from scope.core import gc_nm
 
 URL = "https://codeload.github.com/vradarserver/standing-data/tar.gz/refs/heads/main"
-UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/hubscope)"}
+UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/realworldhubs)"}
 EVERY_S = 24 * 3600
 RECENT_S = 14 * 86400        # a flight seen this recently is flying now; older routes show only with all=1
 SCHEMA = """
