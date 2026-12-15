@@ -65,7 +65,7 @@
 <div id="left" class="panel">
   <div class="head">
     <h1>hubscope <span>· where airlines fly from an airport</span></h1>
-    <input id="q" type="search" placeholder="Search an airport (PHL, Heathrow, Tokyo…)" autocomplete="off" spellcheck="false">
+    <input id="q" type="search" placeholder="Search an airport (KPHL, Heathrow, Tokyo…)" autocomplete="off" spellcheck="false">
     <div id="results"></div>
   </div>
   <div id="hub" class="scroll"></div>
@@ -169,7 +169,7 @@ function drawIndex() {
     const p = proj(a[4], a[5]); if (p[2] > 3.1 || p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H) continue;
     const key = Math.round(p[0] / 70) + "," + Math.round(p[1] / 22);
     if (taken.has(key)) continue; taken.add(key);
-    ctx.fillText(a[1] || a[0], p[0] + 6, p[1] - 5);
+    ctx.fillText(a[0], p[0] + 6, p[1] - 5);
   }
 }
 function drawHub(o) {
@@ -198,7 +198,7 @@ function drawHub(o) {
     ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
     ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill();
-    ctx.font = "600 12px -apple-system, system-ui, sans-serif"; ctx.fillText(leg.b.iata || leg.b.id, p[0] + 5, p[1] - 5);
+    ctx.font = "600 12px -apple-system, system-ui, sans-serif"; ctx.fillText(leg.b.id, p[0] + 5, p[1] - 5);
   }
   ctx.setLineDash([]);
   const taken = new Set();
@@ -210,12 +210,12 @@ function drawHub(o) {
     const key = Math.round(p[0] / 44) + "," + Math.round(p[1] / 18);
     if (!isSel && taken.has(key)) continue; taken.add(key);
     ctx.fillStyle = isSel ? "#ffd166" : "#c9d1db"; ctx.font = (isSel ? "600 " : "") + "12px -apple-system, system-ui, sans-serif";
-    ctx.fillText(s.iata || s.id, p[0] + 5, p[1] - 5);
+    ctx.fillText(s.id, p[0] + 5, p[1] - 5);
   }
   ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, 7); ctx.fill();
   ctx.strokeStyle = "#0e1116"; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = "#fff"; ctx.font = "600 13px -apple-system, system-ui, sans-serif";
-  ctx.fillText(hub.hub.iata || hub.hub.id, o[0] + 9, o[1] + 16);
+  ctx.fillText(hub.hub.id, o[0] + 9, o[1] + 16);
 }
 (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
 
@@ -297,8 +297,8 @@ function tip(h, x, y) {
   if (!h) return hide();
   if (h.spoke) {
     const s = h.spoke, n = spokeCount(s);
-    t.innerHTML = `<b>${esc(s.iata || s.id)}</b> ${esc(s.city || s.name)} · ${n} flight${n === 1 ? "" : "s"} · ${s.nm.toLocaleString()} nm`;
-  } else t.innerHTML = `<b>${esc(h.ap[1] || h.ap[0])}</b> ${esc(h.ap[3] || h.ap[2])} · ${h.ap[7] || h.ap[6]} destinations`;
+    t.innerHTML = `<b>${esc(s.id)}</b> ${esc(s.city || s.name)} · ${n} flight${n === 1 ? "" : "s"} · ${s.nm.toLocaleString()} nm`;
+  } else t.innerHTML = `<b>${esc(h.ap[0])}</b> ${esc(h.ap[3] || h.ap[2])} · ${h.ap[7] || h.ap[6]} destinations`;
   t.style.display = "block";
   t.style.left = Math.min(x + 14, W - t.offsetWidth - 8) + "px"; t.style.top = (y + 14) + "px";
 }
@@ -351,13 +351,13 @@ function showHub() {
       and clicking one lists the flights and aircraft on it.</p>` +
       (sampled ? "" : `<p class="note">Still learning which flights are flying (from live ADS-B); for now the map shows every known route.</p>`) +
       `<div class="sect">Busiest</div>` +
-      index.slice(0, 12).map(a => `<div class="row" data-ap="${esc(a[0])}"><span><span class="code">${esc(a[1] || a[0])}</span> ${esc(a[3] || a[2])}</span><span class="n">${a[7] || a[6]}</span></div>`).join("");
+      index.slice(0, 12).map(a => `<div class="row" data-ap="${esc(a[0])}"><span><span class="code">${esc(a[0])}</span> ${esc(a[3] || a[2])}</span><span class="n">${a[7] || a[6]}</span></div>`).join("");
     el.querySelectorAll("[data-ap]").forEach(r => r.onclick = () => go(r.dataset.ap));
     return;
   }
   const h = hub.hub, sp = hub.spokes;
   const flights = sp.reduce((n, s) => n + s.out, 0);
-  el.innerHTML = `<h2>${esc(h.iata || h.id)} <span class="sub">${esc(h.id)}</span></h2>
+  el.innerHTML = `<h2>${esc(h.id)} <span class="sub">${esc(h.iata)}</span></h2>
     <div>${esc(h.name)}</div><div class="sub">${esc([h.city, h.country].filter(Boolean).join(", "))}</div>
     <div style="margin-top:8px">${sp.length} destination${sp.length === 1 ? "" : "s"} · ${hub.airlines.length} airline${hub.airlines.length === 1 ? "" : "s"} · ${flights} departing flight number${flights === 1 ? "" : "s"}</div>
     <div class="seg"><button data-all="0" class="${everything ? "" : "on"}">Flying lately</button><button data-all="1" class="${everything ? "on" : ""}">All known routes</button></div>
@@ -366,7 +366,7 @@ function showHub() {
     <div class="sect">Airlines${airline ? ` · <a href="#" id="allal" style="color:var(--accent)">show all</a>` : ""}</div>
     ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span>${esc(a[1])} <span class="dim">${esc(a[2] || a[0])}</span></span><span class="n">${sp.filter(s => s.airlines.some(x => x[0] === a[0])).length}</span></div>`).join("") || `<p class="dim">No flights seen here in the last 14 days.</p>`}
     <div class="sect">Destinations</div>
-    ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><span class="code">${esc(s.iata || s.id)}</span> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}`;
+    ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><span class="code">${esc(s.id)}</span> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}`;
   el.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { everything = b.dataset.all === "1"; route(); });
   el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => { airline = airline === r.dataset.al ? null : r.dataset.al; showHub(); dirty = true; });
   el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
@@ -386,11 +386,11 @@ function showLeg() {
   const types = {}; for (const f of fl) for (const [t, n, name] of f.types) types[t] = [(types[t] || [0])[0] + n, name];
   const tlist = Object.entries(types).sort((x, y) => y[1][0] - x[1][0]);
   $("leghead").innerHTML = `<button class="x" id="close" title="Close">×</button>
-    <h2>${esc(a.iata || a.id)} – ${esc(b.iata || b.id)}</h2>
+    <h2>${esc(a.id)} – ${esc(b.id)}</h2>
     <div class="sub">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()} nm</div>
-    <div style="margin-top:6px">${out} from ${esc(a.iata || a.id)} · ${fl.length - out} back</div>
+    <div style="margin-top:6px">${out} from ${esc(a.id)} · ${fl.length - out} back</div>
     ${tlist.length ? `<div class="types" style="margin-top:8px">${tlist.slice(0, 8).map(([t, v]) => `<span title="${esc(v[1])}">${esc(t)}</span>`).join("")}</div>` : ""}
-    <div style="margin-top:8px"><button class="btn" id="mkhub">Show ${esc(b.iata || b.id)}'s routes</button></div>`;
+    <div style="margin-top:8px"><button class="btn" id="mkhub">Show ${esc(b.id)}'s routes</button></div>`;
   $("close").onclick = () => go(a.id);
   $("mkhub").onclick = () => go(b.id);
   $("leg").innerHTML = (fl.length ? `<table>${fl.map(f => `<tr${lately(f) ? "" : ' class="old"'}>
@@ -419,7 +419,7 @@ async function search() {
   found = q ? await api("/api/search?q=" + encodeURIComponent(q)) : []; sel = found.length ? 0 : -1; paint();
 }
 function paint() {
-  $("results").innerHTML = found.map((a, i) => `<div data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="code">${esc(a[1] || a[0])}</span> ${esc(a[2])}
+  $("results").innerHTML = found.map((a, i) => `<div data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="code">${esc(a[0])}</span> ${esc(a[2])}
     <span class="sub">${esc(a[3] || "")}${a[3] ? ", " : ""}${esc(a[4])} · ${a[5]} destinations</span></div>`).join("") ||
     ($("q").value.trim() ? `<div class="dim" style="cursor:default">No airport with airline routes matches.</div>` : "");
   $("results").querySelectorAll("[data-i]").forEach(d => d.onclick = () => choose(found[+d.dataset.i][0]));
