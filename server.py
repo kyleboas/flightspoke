@@ -1,0 +1,118 @@
+"""hubscope (https://hubscope.kyleboas.com): pick an airport and see every airport its airlines fly to, as a hub and
+spokes; click a spoke for the airlines, flights and aircraft types on it.
+
+    python3 server.py [--scope ../scope] [--port 8809] [--host 127.0.0.1] [--state DIR]
+
+It uses scope (https://github.com/kyleboas/scope) as a library: its airports (OurAirports), aircraft types and map
+lines. Standard library only.
+"""
+import argparse
+import gzip
+import json
+import os
+import signal
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATIC = {}
+R = S = AIRPORTS = None
+
+
+def setup(scope_dir, state_dir):
+    global R, S, AIRPORTS
+    scope_dir = os.path.abspath(scope_dir)
+    if not os.path.isfile(os.path.join(scope_dir, "scope", "core.py")):
+        raise SystemExit(f"no scope checkout at {scope_dir} (use --scope)")
+    sys.path[:0] = [scope_dir, HERE]
+    from scope import core
+    import routes
+    import sightings
+    os.makedirs(state_dir, exist_ok=True)
+    AIRPORTS = core.Airports()
+    for a in AIRPORTS.all:          # runways and frequencies aren't used here: keep memory small
+        del a[9:]
+    AIRPORTS.major = []
+    holder = {}
+    S = sightings.Sightings(AIRPORTS, state_dir, known=lambda cs: holder["r"].known(cs) if "r" in holder and holder["r"].loaded else set())
+    R = holder["r"] = routes.Routes(AIRPORTS, S, state_dir)
+    page = open(os.path.join(HERE, "web", "index.html"), "rb").read()
+    lines = open(os.path.join(scope_dir, "web", "geo", "lines.json"), "rb").read()
+    for path, body, ctype in (("/", page, "text/html; charset=utf-8"), ("/lines.json", lines, "application/json")):
+        STATIC[path] = (body, gzip.compress(body, 9), ctype)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body, ctype="application/json", gz=None, cache="no-store"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, separators=(",", ":")).encode()
+        zipped = "gzip" in (self.headers.get("Accept-Encoding") or "") and len(body) > 2048
+        if zipped:
+            body = gz or gzip.compress(body, 5)
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        if zipped:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        try:
+            self.get()
+        except (ValueError, KeyError):
+            self.send(400, {"error": "bad request"})
+
+    def get(self):
+        path, _, qs = self.path.partition("?")
+        q = parse_qs(qs)
+        s = lambda k, n=12: (q.get(k) or [""])[0][:n]          # noqa: E731
+        if path in ("/index.html",):
+            path = "/"
+        if path in STATIC:
+            body, gz, ctype = STATIC[path]
+            return self.send(200, body, ctype, gz=gz, cache="no-cache" if path == "/" else "max-age=86400")
+        if not R.loaded and path.startswith("/api/") and path != "/api/status":
+            return self.send(503, {"error": "loading routes, try again in a minute"})
+        if path == "/api/airports":
+            return self.send(200, R.index(), cache="max-age=600")
+        if path == "/api/search":
+            return self.send(200, [[a[0], a[1], a[2], a[3], a[4], R.dests.get(a[0].upper(), 0)] for a in AIRPORTS.search(s("q", 40))
+                                   if a[0].upper() in R.dests][:10])
+        if path == "/api/hub":
+            return self.send(200, R.hub(s("id"), s("all") == "1"))
+        if path == "/api/leg":
+            return self.send(200, R.leg(s("a"), s("b")))
+        if path == "/api/status":
+            return self.send(200, {"routes": R.count, "version": R.version, "sightings": S.status()})
+        self.send(404, {"error": "not found"})
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--scope", default=os.path.join(os.path.dirname(HERE), "scope"), help="scope checkout (default ../scope)")
+    ap.add_argument("--state", default=os.environ.get("HUBSCOPE_STATE") or os.path.join(HERE, "state"),
+                    help="where routes and sightings are kept (default ./state, or $HUBSCOPE_STATE)")
+    ap.add_argument("--port", type=int, default=8809)
+    ap.add_argument("--host", default="127.0.0.1")
+    args = ap.parse_args()
+    setup(args.scope, args.state)
+    def stop(*_):
+        try:
+            S.save()               # keep what's been sampled since the last save (a deploy restarts the service)
+        finally:
+            os._exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"hubscope: http://localhost:{args.port}", flush=True)
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
