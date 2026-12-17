@@ -24,8 +24,9 @@
            text-shadow:0 0 3px #000, 0 0 6px #000; }
   header > * { pointer-events:auto; }
   .srch { position:relative; flex:0 1 260px; min-width:0; }
-  #q { width:100%; background:none; color:var(--fg); border:0; border-radius:4px; font:16px var(--mono); padding:6px 6px; -webkit-appearance:none; appearance:none; }
-  #q:focus { outline:none; background:var(--alt); } #q::placeholder { color:#5a5a5e; }
+  #q { width:100%; background:rgba(28,28,30,.94); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:16px var(--mono); padding:7px 10px;
+        -webkit-appearance:none; appearance:none; text-shadow:none; box-shadow:0 2px 10px #0008; }
+  #q:focus { outline:none; border-color:#5a5a5e; background:rgba(28,28,30,.98); } #q::placeholder { color:var(--dim); }
   #q::-webkit-search-cancel-button { display:none; }
   #results { position:absolute; left:0; top:calc(100% + 4px); z-index:5; width:min(360px, calc(100vw - 16px)); max-height:60vh; overflow:auto;
              background:rgba(28,28,30,.98); border-radius:6px; box-shadow:0 8px 24px #0008; text-shadow:none; }
@@ -74,7 +75,7 @@
   /* phones and small tablets: one column; the side panel becomes a bottom sheet with a summary bar you tap to open */
   @media (max-width: 820px) {
     body { grid-template-columns:1fr; }
-    .srch { flex:1 1 0; }
+    .srch { flex:1 1 auto; } .sp { display:none; }
     #side { position:fixed; left:0; right:0; bottom:0; z-index:8; border-left:0; border-top:1px solid var(--line); border-radius:12px 12px 0 0;
             background:rgba(28,28,30,.97); box-shadow:0 -8px 24px #0008; max-height:min(60dvh, 560px);
             padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
