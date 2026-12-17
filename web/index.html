@@ -3,87 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>hubscope</title>
+<title>flightspoke</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%223%22 fill=%22%23ffd166%22/%3E%3Cpath d=%22M8 8L2 3M8 8l6-2M8 8l-1 7M8 8l6 5%22 stroke=%22%234ea1ff%22/%3E%3C/svg%3E">
 <meta name="description" content="Pick an airport and see every airport its airlines fly to.">
 <style>
-  :root { --bg:#0e1116; --panel:#161b22ee; --line:#263040; --text:#d9dee5; --muted:#8b95a3; --accent:#4ea1ff; --hi:#ffd166; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
-    font:14px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
-  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+  /* the scope look (livescope / vatscope): black map, grey coast, monospace, a header floating over the map,
+     a side panel on big screens and a bottom sheet on phones */
+  :root { color-scheme:dark; --bg:#1c1c1e; --line:#38383a; --fg:#f2f2f7; --fg2:#c7c7cc; --dim:#98989f; --alt:#232325; --soft:#3a3a3c;
+          --card:#2c2c2e; --acc:#4fb3ff; --hub:#ff9f0a; --mono:ui-monospace, Menlo, monospace; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:12px/1.5 var(--mono); -webkit-font-smoothing:antialiased; overflow:hidden;
+         display:grid; grid-template-columns:1fr 330px; height:100vh; height:100dvh; }
+  #wrap { grid-column:1; grid-row:1; position:relative; min-width:0; min-height:0; background:#000; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
   canvas.drag { cursor:grabbing; } canvas.point { cursor:pointer; }
-  .panel { position:fixed; background:var(--panel); border:1px solid var(--line); border-radius:12px;
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #left { top:12px; left:12px; width:340px; max-height:calc(100% - 24px); display:flex; flex-direction:column; }
-  #right { top:12px; right:12px; width:380px; max-height:calc(100% - 24px); display:none; flex-direction:column; }
-  #right.on { display:flex; }
-  .head { padding:12px 14px 10px; }
-  .scroll { overflow:auto; padding:0 14px 12px; }
-  h1 { font-size:15px; font-weight:600; margin:0 0 8px; letter-spacing:.2px; }
-  h1 span { color:var(--muted); font-weight:400; }
-  h2 { font-size:17px; font-weight:600; margin:0; }
-  .sub { color:var(--muted); font-size:12.5px; }
-  input[type=search] { width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--line);
-    background:#0d1117; color:var(--text); font:inherit; outline:none; }
-  input[type=search]:focus { border-color:var(--accent); }
-  #results { margin-top:6px; }
-  #results div, .row { padding:6px 8px; border-radius:6px; cursor:pointer; }
-  #results div:hover, #results div.sel, .row:hover { background:#ffffff10; }
-  .code { font-variant-numeric: tabular-nums; font-weight:600; }
-  .seg { display:flex; gap:4px; background:#0d1117; border:1px solid var(--line); border-radius:8px; padding:3px; margin:10px 0 4px; }
-  .seg button { flex:1; border:0; background:none; color:var(--muted); font:inherit; font-size:12.5px; padding:5px; border-radius:6px; cursor:pointer; }
-  .seg button.on { background:#ffffff14; color:var(--text); }
-  .row { display:flex; justify-content:space-between; gap:8px; }
-  .row.on { background:#4ea1ff22; }
-  .n { color:var(--muted); font-variant-numeric: tabular-nums; }
-  .sect { color:var(--muted); font-size:12.5px; margin:12px 0 4px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
-  td.t { white-space:nowrap; }
-  tr.old td { opacity:.5; }
-  .types span { display:inline-block; background:#ffffff0d; border-radius:4px; padding:0 5px; margin:0 3px 3px 0; }
-  .btn { border:1px solid var(--line); background:#0d1117; color:var(--text); font:inherit; font-size:12.5px;
-    padding:5px 10px; border-radius:7px; cursor:pointer; }
-  .btn:hover { border-color:var(--accent); }
-  .x { float:right; border:0; background:none; color:var(--muted); font-size:20px; line-height:1; cursor:pointer; padding:0 2px; }
-  #tip { position:fixed; pointer-events:none; background:#0d1117ee; border:1px solid var(--line); border-radius:7px;
-    padding:5px 8px; font-size:12.5px; display:none; white-space:nowrap; }
-  #foot { position:fixed; bottom:8px; right:12px; font-size:11.5px; color:var(--muted); }
-  #foot a { color:var(--muted); }
-  .note { color:var(--muted); font-size:12px; margin-top:10px; }
-  .dim { color:var(--muted); }
-  @media (max-width: 760px) {
-    #left { width:auto; right:12px; max-height:40%; }
-    #right { top:auto; bottom:0; left:0; right:0; width:auto; max-height:55%; border-radius:12px 12px 0 0; }
-    #foot { display:none; }
+  header { position:absolute; left:0; right:0; top:0; z-index:6; display:flex; gap:6px; align-items:center;
+           padding:max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 12px max(10px, env(safe-area-inset-left));
+           background:linear-gradient(#000d, #0008 60%, #0000); pointer-events:none; white-space:nowrap; color:var(--dim);
+           text-shadow:0 0 3px #000, 0 0 6px #000; }
+  header > * { pointer-events:auto; }
+  .srch { position:relative; flex:0 1 260px; min-width:0; }
+  #q { width:100%; background:none; color:var(--fg); border:0; border-radius:4px; font:12px var(--mono); padding:6px 6px; -webkit-appearance:none; appearance:none; }
+  #q:focus { outline:none; background:var(--alt); } #q::placeholder { color:#5a5a5e; }
+  #q::-webkit-search-cancel-button { display:none; }
+  #results { position:absolute; left:0; top:calc(100% + 4px); z-index:5; width:min(360px, calc(100vw - 16px)); max-height:60vh; overflow:auto;
+             background:rgba(28,28,30,.98); border-radius:6px; box-shadow:0 8px 24px #0008; text-shadow:none; }
+  #results:empty { display:none; }
+  #results div { padding:8px 10px; cursor:pointer; color:var(--fg2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #results div b { color:var(--fg); font-weight:normal; margin-right:6px; }
+  #results div:hover, #results div.sel { background:var(--soft); }
+  #results .dim { cursor:default; }
+  .sp { flex:1; }
+  button { background:none; border:0; color:var(--dim); font:12px var(--mono); padding:5px 7px; border-radius:4px; cursor:pointer; }
+  button:hover { color:var(--fg); background:var(--alt); }
+  #mode { display:flex; } #mode button.on { color:var(--fg); background:var(--alt); }
+  #side { grid-column:2; grid-row:1; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--bg); }
+  #sumbar { display:flex; align-items:center; gap:8px; padding:9px 10px; border-bottom:1px solid var(--line); color:var(--fg2);
+            white-space:nowrap; overflow:hidden; cursor:default; flex-shrink:0; }
+  #sumbar b { color:var(--fg); font-weight:600; font-size:13px; } #sum { overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
+  #grip { display:none; color:var(--dim); }
+  #card { flex-shrink:1; min-height:0; max-height:60%; overflow-y:auto; overscroll-behavior:contain; padding:9px 10px; border-bottom:1px solid var(--line);
+          color:var(--fg2); background:var(--card); display:none; }
+  body.leg #card { display:block; }
+  #list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:6px 0 10px; color:var(--fg2); }
+  #card b, #list b { color:var(--fg); font-weight:normal; }
+  .big { font-size:13px; color:var(--fg); font-weight:600; }
+  .x { float:right; padding:0 6px; font-size:14px; }
+  .pad { padding:3px 10px; }
+  .dim { color:var(--dim); }
+  h4 { margin:0; padding:12px 10px 3px; font:11px var(--mono); color:var(--dim); font-weight:normal; }
+  h4 a { color:var(--acc); text-decoration:none; }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:5px 10px; cursor:pointer; }
+  .row > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .row:hover { background:var(--alt); } .row.on { background:var(--soft); } .row.on b { color:var(--acc); }
+  .n { color:var(--dim); font-variant-numeric:tabular-nums; flex-shrink:0; }
+  .chips span { display:inline-block; margin:1px 3px 1px 0; padding:0 5px; border:1px solid var(--line); border-radius:3px; color:var(--fg2); }
+  .chips span i { font-style:normal; color:var(--dim); }
+  .tb { display:inline-block; margin-top:8px; padding:2px 8px; border:1px solid var(--line); border-radius:4px; color:var(--fg2); }
+  .tb:hover { border-color:#6a6a6a; color:var(--fg); background:none; }
+  .fl { display:grid; grid-template-columns:max-content 1fr; gap:0 10px; padding:6px 0; border-top:1px solid var(--line); }
+  .fl:first-child { border-top:0; } .fl.old { opacity:.45; }
+  .fl .when { grid-column:1 / span 2; color:var(--dim); font-size:11px; }
+  .fl .chips { grid-column:1 / span 2; }
+  a.lk { color:var(--acc); text-decoration:none; }
+  #foot { padding:14px 10px 4px; font-size:10px; color:#5a5a5e; } #foot a { color:#7a7a7e; }
+  #tip { position:fixed; z-index:20; pointer-events:none; background:rgba(28,28,30,.98); border:1px solid var(--line); border-radius:6px;
+         padding:5px 9px; color:var(--fg2); display:none; white-space:nowrap; box-shadow:0 6px 18px #0008; }
+  #tip b { color:var(--fg); font-weight:normal; }
+  /* phones and small tablets: one column; the side panel becomes a bottom sheet with a summary bar you tap to open */
+  @media (max-width: 820px) {
+    body { grid-template-columns:1fr; }
+    .srch { flex:1 1 0; }
+    #side { position:fixed; left:0; right:0; bottom:0; z-index:8; border-left:0; border-top:1px solid var(--line); border-radius:12px 12px 0 0;
+            background:rgba(28,28,30,.97); box-shadow:0 -8px 24px #0008; max-height:min(60dvh, 560px);
+            padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #sumbar { cursor:pointer; padding:12px 14px; border-bottom:0; }
+    #grip { display:block; }
+    body:not(.open) #card, body:not(.open) #list { display:none; }
+    body.open #sumbar { border-bottom:1px solid var(--line); }
+    body.leg #list { display:none; }
+    #card { max-height:none; flex:1; background:none; border-bottom:0; padding:10px 14px; }
+    .row { padding:9px 14px; } h4 { padding:14px 14px 3px; } .pad { padding:3px 14px; } #foot { padding:14px 14px 4px; }
+    button { padding:8px 9px; }
   }
 </style>
 </head>
 <body>
-<canvas id="map"></canvas>
-<div id="left" class="panel">
-  <div class="head">
-    <h1>hubscope <span>· where airlines fly from an airport</span></h1>
-    <input id="q" type="search" placeholder="Search an airport (KPHL, Heathrow, Tokyo…)" autocomplete="off" spellcheck="false">
-    <div id="results"></div>
-  </div>
-  <div id="hub" class="scroll"></div>
+<div id="wrap">
+  <canvas id="map"></canvas>
+  <header>
+    <div class="srch">
+      <input id="q" type="search" placeholder="Search airport…" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <div id="results"></div>
+    </div>
+    <span class="sp"></span>
+    <div id="mode"><button data-all="0" title="Routes with flights seen in the last 14 days">Lately</button><button data-all="1" title="Every route in the list, some long gone">All</button></div>
+  </header>
 </div>
-<div id="right" class="panel">
-  <div class="head" id="leghead"></div>
-  <div class="scroll" id="leg"></div>
+<div id="side">
+  <div id="sumbar"><span id="sum"></span><span id="grip">▴</span></div>
+  <div id="card"></div>
+  <div id="list"></div>
 </div>
 <div id="tip"></div>
-<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
-  aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> · airports: OurAirports ·
-  <a href="https://github.com/kyleboas/realworldhubs" target="_blank" rel="noopener">source</a></div>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const D2R = Math.PI / 180, R_NM = 3440.065;
-const cv = $("map"), ctx = cv.getContext("2d");
+const cv = $("map"), ctx = cv.getContext("2d"), wrap = $("wrap");
+const small = () => matchMedia("(max-width: 820px)").matches;
 let W = 0, H = 0, DPR = 1;
 
 // ---- state ----
@@ -113,7 +143,7 @@ const fitScale = nm => Math.min(W, H) * 0.42 / (nm / R_NM);
 
 // ---- drawing ----
 function resize() {
-  DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  DPR = window.devicePixelRatio || 1; W = wrap.clientWidth; H = wrap.clientHeight;
   cv.width = W * DPR; cv.height = H * DPR; dirty = true;
 }
 function polyline(arr, maxJump) {
@@ -138,16 +168,16 @@ function spokeCount(s) {
 function draw() {
   dirty = false;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = "#0e1116"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   // the edge of the world (the antipode, at pi radians)
   const o = proj(center[0], center[1]);
-  ctx.fillStyle = "#11161d"; ctx.beginPath(); ctx.arc(o[0], o[1], Math.PI * scale, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#262626"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(o[0], o[1], Math.PI * scale, 0, 7); ctx.stroke();
   if (lines) {
     const jump = Math.max(W, H) * 0.5;
     ctx.lineWidth = 1;
-    ctx.strokeStyle = "#1c232d"; for (const l of lines.states) polyline(l, jump);
-    ctx.strokeStyle = "#232c38"; for (const l of lines.borders) polyline(l, jump);
-    ctx.strokeStyle = "#35404f"; for (const l of lines.coast) polyline(l, jump);
+    ctx.strokeStyle = "#1e1e1e"; for (const l of lines.states) polyline(l, jump);
+    ctx.strokeStyle = "#2c2c2c"; for (const l of lines.borders) polyline(l, jump);
+    ctx.strokeStyle = "#555"; for (const l of lines.coast) polyline(l, jump);
   }
   if (hub) drawHub(o); else drawIndex();
 }
@@ -159,11 +189,11 @@ function drawIndex() {
     if (!n) continue;
     const p = proj(a[4], a[5]);
     if (p[2] > 3.1 || p[0] < -10 || p[1] < -10 || p[0] > W + 10 || p[1] > H + 10) continue;
-    const r = 1.2 + 6 * Math.sqrt(n / top);
-    ctx.fillStyle = hover && hover.ap === a ? "#ffd166" : "rgba(78,161,255,.75)";
+    const r = 1 + 4 * Math.sqrt(n / top);
+    ctx.fillStyle = hover && hover.ap === a ? "#ff9f0a" : "rgba(79,179,255,.55)";
     ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
   }
-  ctx.font = "12px -apple-system, system-ui, sans-serif"; ctx.fillStyle = "#c9d1db";
+  ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.fillStyle = "#9a9a9a";
   for (const a of index) {                    // labels, busiest first, where there's room
     const n = a[7] || (index[0][7] ? 0 : a[6]); if (!n) break;
     const p = proj(a[4], a[5]); if (p[2] > 3.1 || p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H) continue;
@@ -174,7 +204,7 @@ function drawIndex() {
 }
 function drawHub(o) {
   // distance rings: true distances in this projection
-  ctx.strokeStyle = "#ffffff12"; ctx.fillStyle = "#ffffff38"; ctx.font = "11px -apple-system, system-ui, sans-serif";
+  ctx.strokeStyle = "#ffffff14"; ctx.fillStyle = "#ffffff40"; ctx.font = "10px ui-monospace, Menlo, monospace";
   for (const nm of [500, 1000, 2000, 3000, 4000, 6000, 8000]) {
     const r = nm / R_NM * scale; if (r < 40) continue;
     ctx.beginPath(); ctx.arc(o[0], o[1], r, 0, 7); ctx.stroke();
@@ -187,7 +217,7 @@ function drawHub(o) {
       const isSel = s.id === sel, isHov = !!hover && hover.spoke === s;
       if ((isSel || isHov) !== (pass === 1)) continue;
       const p = proj(s.lat, s.lon), n = spokeCount(s);
-      ctx.strokeStyle = isSel ? "#ffd166" : isHov ? "#ffffff" : s.seen ? `rgba(78,161,255,${0.35 + 0.5 * n / max})` : "rgba(139,149,163,.35)";
+      ctx.strokeStyle = isSel ? "#ffffff" : isHov ? "#8fd0ff" : s.seen ? `rgba(79,179,255,${0.35 + 0.5 * n / max})` : "rgba(150,150,150,.35)";
       ctx.lineWidth = isSel || isHov ? 2.5 : 0.8 + 2.2 * Math.sqrt(n / max);
       ctx.setLineDash(s.seen || isSel || isHov ? [] : [4, 4]);
       ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
@@ -195,26 +225,26 @@ function drawHub(o) {
   }
   if (leg && !sp.some(s => s.id === sel)) {     // the open line isn't flown lately: draw it anyway
     const p = proj(leg.b.lat, leg.b.lon);
-    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
-    ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill();
-    ctx.font = "600 12px -apple-system, system-ui, sans-serif"; ctx.fillText(leg.b.id, p[0] + 5, p[1] - 5);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill();
+    ctx.font = "600 " + "11px ui-monospace, Menlo, monospace"; ctx.fillText(leg.b.id, p[0] + 5, p[1] - 5);
   }
   ctx.setLineDash([]);
   const taken = new Set();
   const order = [...sp].sort((a, b) => spokeCount(b) - spokeCount(a));
   for (const s of order) {
     const p = proj(s.lat, s.lon), isSel = s.id === sel;
-    ctx.fillStyle = isSel ? "#ffd166" : "#e8edf3";
+    ctx.fillStyle = isSel ? "#fff" : "#d0d0d0";
     ctx.beginPath(); ctx.arc(p[0], p[1], isSel ? 4 : 2.6, 0, 7); ctx.fill();
     const key = Math.round(p[0] / 44) + "," + Math.round(p[1] / 18);
     if (!isSel && taken.has(key)) continue; taken.add(key);
-    ctx.fillStyle = isSel ? "#ffd166" : "#c9d1db"; ctx.font = (isSel ? "600 " : "") + "12px -apple-system, system-ui, sans-serif";
+    ctx.fillStyle = isSel ? "#fff" : "#9a9a9a"; ctx.font = (isSel ? "600 " : "") + "11px ui-monospace, Menlo, monospace";
     ctx.fillText(s.id, p[0] + 5, p[1] - 5);
   }
-  ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#0e1116"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = "#fff"; ctx.font = "600 13px -apple-system, system-ui, sans-serif";
+  ctx.fillStyle = "#ff9f0a"; ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#ff9f0a"; ctx.font = "600 12px ui-monospace, Menlo, monospace";
   ctx.fillText(hub.hub.id, o[0] + 9, o[1] + 16);
 }
 (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
@@ -251,13 +281,14 @@ function pick(x, y) {
 
 // ---- pointer: drag pans (hub) or turns the globe (no hub); wheel / pinch zoom ----
 const ptrs = new Map(); let dragged = false, pinch = null;
+const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); dragged = false;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), scale}; }
 });
 cv.addEventListener("pointermove", e => {
   if (!ptrs.has(e.pointerId)) {
-    const h = pick(e.clientX, e.clientY);
+    const h = e.pointerType === "mouse" ? pick(...at(e)) : null;
     if ((h && (h.spoke || h.ap)) !== (hover && (hover.spoke || hover.ap))) { hover = h; dirty = true; }
     cv.classList.toggle("point", !!h); tip(h, e.clientX, e.clientY); return;
   }
@@ -265,7 +296,8 @@ cv.addEventListener("pointermove", e => {
   ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptrs.size === 2 && pinch) {
     const [a, b] = [...ptrs.values()];
-    zoomTo(pinch.scale * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    const r = cv.getBoundingClientRect();
+    zoomTo(pinch.scale * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
     dragged = true; return;
   }
   if (Math.abs(dx) + Math.abs(dy) > 0) { if (Math.abs(dx) + Math.abs(dy) > 2) dragged = true; cv.classList.add("drag"); }
@@ -279,14 +311,14 @@ cv.addEventListener("pointermove", e => {
 function up(e) {
   ptrs.delete(e.pointerId); cv.classList.remove("drag"); if (ptrs.size < 2) pinch = null;
   if (!dragged && e.type === "pointerup") {
-    const h = pick(e.clientX, e.clientY);
+    const h = pick(...at(e));
     if (h && h.spoke) go(hub.hub.id, h.spoke.id);
     else if (h && h.ap) go(h.ap[0]);
   }
 }
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 cv.addEventListener("pointerleave", () => { hide(); if (hover) { hover = null; dirty = true; } });
-cv.addEventListener("wheel", e => { e.preventDefault(); zoomTo(scale * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
+cv.addEventListener("wheel", e => { e.preventDefault(); zoomTo(scale * Math.exp(-e.deltaY * 0.0015), ...at(e)); }, {passive: false});
 function zoomTo(s, x, y) {
   s = Math.max(Math.min(W, H) * 0.12, Math.min(s, Math.min(W, H) * 60));
   if (hub) { const f = s / scale; off[0] = (off[0] + W / 2 - x) * f + x - W / 2; off[1] = (off[1] + H / 2 - y) * f + y - H / 2; }
@@ -300,7 +332,7 @@ function tip(h, x, y) {
     t.innerHTML = `<b>${esc(s.id)}</b> ${esc(s.city || s.name)} · ${n} flight${n === 1 ? "" : "s"} · ${s.nm.toLocaleString()} nm`;
   } else t.innerHTML = `<b>${esc(h.ap[0])}</b> ${esc(h.ap[3] || h.ap[2])} · ${h.ap[7] || h.ap[6]} destinations`;
   t.style.display = "block";
-  t.style.left = Math.min(x + 14, W - t.offsetWidth - 8) + "px"; t.style.top = (y + 14) + "px";
+  t.style.left = Math.min(x + 14, innerWidth - t.offsetWidth - 8) + "px"; t.style.top = (y + 14) + "px";
 }
 function hide() { $("tip").style.display = "none"; }
 
@@ -322,14 +354,14 @@ async function route() {
   if (!a) { hub = null; leg = null; airline = null; showHub(); showLeg(); dirty = true; return; }
   if (!hub || hub.hub.id !== a || hub.all !== everything) {
     const h = await api(`/api/hub?id=${encodeURIComponent(a)}${everything ? "&all=1" : ""}`);
-    if (h.error) { $("hub").innerHTML = `<p class="dim">${esc(h.error)}</p>`; return; }
+    if (h.error) { $("sum").innerHTML = `<span class="dim">${esc(h.error)}</span>`; return; }
     const fresh = !hub || hub.hub.id !== h.hub.id;
     hub = h;
     if (fresh) {
       airline = null; center = [h.hub.lat, h.hub.lon]; off = [0, 0];
       const far = h.spokes.map(s => s.nm).sort((x, y) => x - y);
       scale = fitScale(Math.max(400, far[Math.floor(far.length * 0.9)] || far[far.length - 1] || 1500));
-      if (innerWidth > 760) off[0] = 60;
+      if (small()) { off[1] = -20; sheetShift = 0; sheet(document.body.classList.contains("open")); }   // the sheet's bar covers the bottom
     }
     showHub();
   }
@@ -343,40 +375,59 @@ async function route() {
 }
 addEventListener("hashchange", route);
 
+const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
+  aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> · airports: OurAirports ·
+  <a href="https://github.com/kyleboas/realworldhubs" target="_blank" rel="noopener">source</a></div>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// the phone sheet: the summary bar opens and closes it
+let sheetShift = 0;          // how far the map is moved up so the hub stays above the open sheet
+function sheet(open) {
+  document.body.classList.toggle("open", open); $("grip").textContent = open ? "▾" : "▴";
+  const want = open && small() ? -($("side").offsetHeight - $("sumbar").offsetHeight) / 2 : 0;
+  off[1] += want - sheetShift; sheetShift = want; dirty = true;
+}
+$("sumbar").onclick = () => { if (small()) sheet(!document.body.classList.contains("open")); };
+$("mode").querySelectorAll("button").forEach(b => b.onclick = () => { everything = b.dataset.all === "1"; route(); paintMode(); });
+function paintMode() {
+  $("mode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.all === "1") === everything));
+  $("mode").style.display = hub ? "" : "none";
+}
+
 function showHub() {
-  const el = $("hub");
+  const el = $("list");
+  paintMode();
   if (!hub) {
     const sampled = index.some(a => a[7]);
-    el.innerHTML = `<p class="sub">Search for an airport, or click one on the map. Each line from it is a route an airline flies,
-      and clicking one lists the flights and aircraft on it.</p>` +
-      (sampled ? "" : `<p class="note">Still learning which flights are flying (from live ADS-B); for now the map shows every known route.</p>`) +
-      `<div class="sect">Busiest</div>` +
-      index.slice(0, 12).map(a => `<div class="row" data-ap="${esc(a[0])}"><span><span class="code">${esc(a[0])}</span> ${esc(a[3] || a[2])}</span><span class="n">${a[7] || a[6]}</span></div>`).join("");
+    $("sum").innerHTML = `<b>Airports</b> <span class="dim">· busiest first</span>`;
+    el.innerHTML = `<div class="pad dim">Search for an airport or tap one on the map. Each line from it is a route an airline flies; tap one for its flights and aircraft.</div>` +
+      (sampled ? "" : `<div class="pad dim">Still learning which flights are flying (from live ADS-B); for now the map shows every known route.</div>`) +
+      `<h4>Busiest</h4>` +
+      index.slice(0, 40).map(a => `<div class="row" data-ap="${esc(a[0])}"><span><b>${esc(a[0])}</b> ${esc(a[3] || a[2])}</span><span class="n">${a[7] || a[6]}</span></div>`).join("") + FOOT;
     el.querySelectorAll("[data-ap]").forEach(r => r.onclick = () => go(r.dataset.ap));
     return;
   }
   const h = hub.hub, sp = hub.spokes;
   const flights = sp.reduce((n, s) => n + s.out, 0);
-  el.innerHTML = `<h2>${esc(h.id)} <span class="sub">${esc(h.iata)}</span></h2>
-    <div>${esc(h.name)}</div><div class="sub">${esc([h.city, h.country].filter(Boolean).join(", "))}</div>
-    <div style="margin-top:8px">${sp.length} destination${sp.length === 1 ? "" : "s"} · ${hub.airlines.length} airline${hub.airlines.length === 1 ? "" : "s"} · ${flights} departing flight number${flights === 1 ? "" : "s"}</div>
-    <div class="seg"><button data-all="0" class="${everything ? "" : "on"}">Flying lately</button><button data-all="1" class="${everything ? "on" : ""}">All known routes</button></div>
-    <div class="sub">${everything ? "Includes routes not seen lately, some long gone (dashed)." :
-      "Flights seen in the last 14 days." + (hub.hidden ? ` ${hub.hidden} more destination${hub.hidden === 1 ? "" : "s"} in all known routes.` : "")}</div>
-    <div class="sect">Airlines${airline ? ` · <a href="#" id="allal" style="color:var(--accent)">show all</a>` : ""}</div>
-    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span>${esc(a[1])} <span class="dim">${esc(a[2] || a[0])}</span></span><span class="n">${sp.filter(s => s.airlines.some(x => x[0] === a[0])).length}</span></div>`).join("") || `<p class="dim">No flights seen here in the last 14 days.</p>`}
-    <div class="sect">Destinations</div>
-    ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><span class="code">${esc(s.id)}</span> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}`;
-  el.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { everything = b.dataset.all === "1"; route(); });
+  $("sum").innerHTML = `<b>${esc(h.id)}</b> ${esc(h.city || h.name)} <span class="dim">· ${plural(sp.length, "destination")}${airline ? " · " + esc(airline) : ""}</span>`;
+  el.innerHTML = `<div class="pad"><div class="big">${esc(h.id)} <span class="dim" style="font-weight:normal">${esc(h.iata)}</span></div>
+      <div>${esc(h.name)}</div><div class="dim">${esc([h.city, h.country].filter(Boolean).join(", "))}</div>
+      <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
+      <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
+        "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
+    <h4>Airlines${airline ? ` · <a href="#" id="allal">show all</a>` : ""}</h4>
+    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}</span><span class="n">${sp.filter(s => s.airlines.some(x => x[0] === a[0])).length}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`}
+    <h4>Destinations</h4>
+    ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><b>${esc(s.id)}</b> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}` + FOOT;
   el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => { airline = airline === r.dataset.al ? null : r.dataset.al; showHub(); dirty = true; });
   el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
   const all = $("allal"); if (all) all.onclick = e => { e.preventDefault(); airline = null; showHub(); dirty = true; };
 }
 
 function showLeg() {
-  const box = $("right");
-  if (!leg) { box.classList.remove("on"); return; }
-  box.classList.add("on");
+  const box = $("card");
+  document.body.classList.toggle("leg", !!leg);
+  if (!leg) { box.innerHTML = ""; if (hub) showHub(); return; }
   const a = leg.a, b = leg.b;
   let all = leg.flights; if (airline) all = all.filter(f => f.airline === airline);
   const cut = Date.now() / 1000 - leg.recent_s, lately = f => f.seen >= cut;
@@ -385,25 +436,25 @@ function showLeg() {
   const out = fl.filter(f => f.dir === "out").length;
   const types = {}; for (const f of fl) for (const [t, n, name] of f.types) types[t] = [(types[t] || [0])[0] + n, name];
   const tlist = Object.entries(types).sort((x, y) => y[1][0] - x[1][0]);
-  $("leghead").innerHTML = `<button class="x" id="close" title="Close">×</button>
-    <h2>${esc(a.id)} – ${esc(b.id)}</h2>
-    <div class="sub">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()} nm</div>
-    <div style="margin-top:6px">${out} from ${esc(a.id)} · ${fl.length - out} back</div>
-    ${tlist.length ? `<div class="types" style="margin-top:8px">${tlist.slice(0, 8).map(([t, v]) => `<span title="${esc(v[1])}">${esc(t)}</span>`).join("")}</div>` : ""}
-    <div style="margin-top:8px"><button class="btn" id="mkhub">Show ${esc(b.id)}'s routes</button></div>`;
+  $("sum").innerHTML = `<b>${esc(a.id)} – ${esc(b.id)}</b> <span class="dim">· ${leg.nm.toLocaleString()} nm · ${plural(fl.length, "flight")}</span>`;
+  box.innerHTML = `<button class="x" id="close" title="Close">✕</button>
+    <div class="big">${esc(a.id)} – ${esc(b.id)}</div>
+    <div class="dim">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()} nm</div>
+    <div style="margin-top:4px">${out} from ${esc(a.id)} · ${fl.length - out} back</div>
+    ${tlist.length ? `<div class="chips" style="margin-top:6px">${tlist.slice(0, 8).map(([t, v]) => `<span title="${esc(v[1])}">${esc(t)}</span>`).join("")}</div>` : ""}
+    <button class="tb" id="mkhub">Show ${esc(b.id)}'s routes</button>
+    <div style="margin-top:10px">${fl.length ? fl.map(f => `<div class="fl${lately(f) ? "" : " old"}">
+        <b>${esc(f.flight || f.cs)}</b><span>${esc(f.name)} <span class="dim">${f.dir === "out" ? "→" : "←"}${f.flight && f.cs !== f.flight ? " " + esc(f.cs) : ""}</span></span>
+        ${f.route.length > 2 ? `<span class="when">${f.route.map(esc).join(" – ")}</span>` : ""}
+        ${f.types.length ? `<div class="chips">${f.types.slice(0, 4).map(([t, n, name]) => `<span title="${esc(name)}">${esc(t)}${name ? ` <i>${esc(name)}</i>` : ""}</span>`).join("")}</div>` : ""}
+        <span class="when">${f.seen ? "seen " + ago(f.seen) : "not seen"}</span></div>`).join("") : `<div class="dim">No flights.</div>`}</div>` +
+    (old.length && !showOld ? `<div style="margin-top:8px"><a href="#" class="lk" id="showold">${plural(old.length, "more flight number")} not seen lately</a></div>` : "") +
+    (showOld && old.length ? `<div class="dim" style="margin-top:8px">Dimmed: in the route list but not seen flying in the last 14 days. Some are long gone.</div>` : "");
+  box.scrollTop = 0;
   $("close").onclick = () => go(a.id);
   $("mkhub").onclick = () => go(b.id);
-  $("leg").innerHTML = (fl.length ? `<table>${fl.map(f => `<tr${lately(f) ? "" : ' class="old"'}>
-      <td class="t"><span class="code">${esc(f.flight || f.cs)}</span><div class="sub">${esc(f.cs)}</div></td>
-      <td>${esc(f.name)} <span class="dim">${f.dir === "out" ? "→" : "←"}</span>
-        ${f.route.length > 2 ? `<div class="sub">${f.route.map(esc).join(" – ")}</div>` : ""}
-        <div class="types">${f.types.length ? f.types.slice(0, 4).map(([t, n, name]) => `<span title="${esc(name)}">${esc(t)}${name ? ` <span class="dim">${esc(name)}</span>` : ""}</span>`).join("")
-          : ""}</div></td>
-      <td class="t sub">${f.seen ? "seen " + ago(f.seen) : "not seen"}</td></tr>`).join("")}</table>`
-    : `<p class="dim">No flights.</p>`) +
-    (old.length && !showOld ? `<p><a href="#" id="showold" style="color:var(--accent)">${old.length} more flight number${old.length === 1 ? "" : "s"} not seen lately</a></p>` : "") +
-    (showOld && old.length ? `<p class="note">Dimmed: in the route list but not seen flying in the last 14 days. Some are long gone.</p>` : "");
   const so = $("showold"); if (so) so.onclick = e => { e.preventDefault(); legOld = true; showLeg(); };
+  if (small()) sheet(true);
 }
 
 // ---- search ----
@@ -419,15 +470,16 @@ async function search() {
   found = q ? await api("/api/search?q=" + encodeURIComponent(q)) : []; sel = found.length ? 0 : -1; paint();
 }
 function paint() {
-  $("results").innerHTML = found.map((a, i) => `<div data-i="${i}" class="${i === sel ? "sel" : ""}"><span class="code">${esc(a[0])}</span> ${esc(a[2])}
-    <span class="sub">${esc(a[3] || "")}${a[3] ? ", " : ""}${esc(a[4])} · ${a[5]} destinations</span></div>`).join("") ||
+  $("results").innerHTML = found.map((a, i) => `<div data-i="${i}" class="${i === sel ? "sel" : ""}"><b>${esc(a[0])}</b>${esc(a[2])}
+    <span class="dim"> · ${esc(a[3] || "")}${a[3] ? ", " : ""}${esc(a[4])} · ${a[5]}</span></div>`).join("") ||
     ($("q").value.trim() ? `<div class="dim" style="cursor:default">No airport with airline routes matches.</div>` : "");
   $("results").querySelectorAll("[data-i]").forEach(d => d.onclick = () => choose(found[+d.dataset.i][0]));
 }
-function choose(id) { $("q").value = ""; found = []; paint(); $("q").blur(); go(id); }
+function choose(id) { $("q").value = ""; found = []; paint(); $("q").blur(); if (small()) sheet(false); go(id); }
+$("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("q")) { found = []; paint(); } }, 200));
 
 // ---- start ----
-addEventListener("resize", resize); resize();
+new ResizeObserver(resize).observe(wrap); resize();
 scale = fitScale(5400);
 fetch("/lines.json").then(r => r.json()).then(l => { lines = l; dirty = true; });
 api("/api/airports").then(d => {
