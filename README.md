@@ -32,7 +32,28 @@ On a server, `deploy/install-service.sh` installs the service and `hubscope-upda
 `hubscope` every minute and restarts the site when either changed. Run it with sudo for a locked-down system service,
 or without for systemd user units.
 
+## Static site (Cloudflare Pages)
+
+The public site needs no server: every few hours (and when the routes are new) the server writes every answer out
+as files (`export.py`: `data/airports.json`, `data/a/<ICAO>.json` per airport, `data/l/<ICAO>.json` with the flights
+on its lines; about 7,500 files, 120 MB) into `state/site/`, and `pages.py` uploads what changed to Cloudflare
+Pages with its Direct Upload API (standard library, no wrangler). A change to the page alone is uploaded within a
+minute of the deploy. The page reads only those files, so `localhost:8809` serves them too.
+
+Uploading needs `~/.config/hubscope/pages.env` (or `$HUBSCOPE_PAGES_ENV`), readable only by you:
+
+```
+CF_API_TOKEN=...        # a token with Account > Cloudflare Pages > Edit
+CF_ACCOUNT_ID=...
+PAGES_PROJECT=flightspoke
+```
+
+Without it the site is exported but not uploaded. `python3 pages.py state/site` uploads by hand.
+
 ## API
+
+The page no longer uses these, but they're still served:
+
 
 - `/api/airports`: every airport with routes, `[icao, iata, name, city, lat, lon, destinations, destinations flown lately]`
 - `/api/search?q=`: airports with routes matching a code, name or city

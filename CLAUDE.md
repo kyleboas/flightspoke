@@ -8,3 +8,8 @@ A checkout on coding with local edits is skipped, not overwritten, so leave thos
 # Memory
 
 Coding has about 2 GB of RAM and little free. Keep the routes on disk (routes.sqlite), not in Python objects.
+
+# Public site
+
+flightspoke.kyleboas.com is meant to be served by Cloudflare Pages (project flightspoke) from the files export.py writes;
+the server on coding builds and uploads them (pages.py). The page must work from those static files alone: no /api calls.

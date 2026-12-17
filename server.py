@@ -1,10 +1,11 @@
-"""hubscope (https://hubscope.kyleboas.com): pick an airport and see every airport its airlines fly to, as a hub and
+"""hubscope (https://flightspoke.kyleboas.com): pick an airport and see every airport its airlines fly to, as a hub and
 spokes; click a spoke for the airlines, flights and aircraft types on it.
 
     python3 server.py [--scope ../scope] [--port 8809] [--host 127.0.0.1] [--state DIR]
 
 It uses scope (https://github.com/kyleboas/scope) as a library: its airports (OurAirports), aircraft types and map
-lines. Standard library only.
+lines. Standard library only. It also keeps the static copy of the site (export.py) fresh and uploads it to
+Cloudflare Pages (pages.py), which is what the public site is.
 """
 import argparse
 import gzip
@@ -12,16 +13,22 @@ import json
 import os
 import signal
 import sys
+import threading
+import time
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = {}
 R = S = AIRPORTS = None
+SITE = LINES = None
+EXPORT_EVERY_S = 6 * 3600
+TYPES = {".json": "application/json", ".html": "text/html; charset=utf-8"}
 
 
 def setup(scope_dir, state_dir):
-    global R, S, AIRPORTS
+    global R, S, AIRPORTS, SITE, LINES
     scope_dir = os.path.abspath(scope_dir)
     if not os.path.isfile(os.path.join(scope_dir, "scope", "core.py")):
         raise SystemExit(f"no scope checkout at {scope_dir} (use --scope)")
@@ -38,9 +45,51 @@ def setup(scope_dir, state_dir):
     S = sightings.Sightings(AIRPORTS, state_dir, known=lambda cs: holder["r"].known(cs) if "r" in holder and holder["r"].loaded else set())
     R = holder["r"] = routes.Routes(AIRPORTS, S, state_dir)
     page = open(os.path.join(HERE, "web", "index.html"), "rb").read()
-    lines = open(os.path.join(scope_dir, "web", "geo", "lines.json"), "rb").read()
+    LINES = os.path.join(scope_dir, "web", "geo", "lines.json")
+    SITE = os.path.join(state_dir, "site")
+    lines = open(LINES, "rb").read()
     for path, body, ctype in (("/", page, "text/html; charset=utf-8"), ("/lines.json", lines, "application/json")):
         STATIC[path] = (body, gzip.compress(body, 9), ctype)
+
+
+def publish():
+    """keep the static site (export.py) fresh and on Cloudflare Pages (pages.py): all of it every EXPORT_EVERY_S,
+    or when the routes are new; just the page and map when a deploy changed them"""
+    import export
+    import pages
+    mark = os.path.join(SITE, ".built")
+    while True:
+        time.sleep(60)
+        if not R.loaded:
+            continue
+        try:
+            built, version = (open(mark).read().split() + ["0", ""])[:2] if os.path.exists(mark) else ("0", "")
+            fresh = time.time() - float(built) < EXPORT_EVERY_S and version == R.version
+            if not fresh:
+                export.export(R, S, os.path.join(HERE, "web"), LINES, SITE)
+                with open(mark, "w") as f:
+                    f.write(f"{time.time():.0f} {R.version}")
+            else:
+                changed = False
+                for src, name in ((os.path.join(HERE, "web", "index.html"), "index.html"), (LINES, "lines.json")):
+                    dst = os.path.join(SITE, name)
+                    if open(src, "rb").read() != open(dst, "rb").read():
+                        with open(dst + ".tmp", "wb") as f:
+                            f.write(open(src, "rb").read())
+                        os.replace(dst + ".tmp", dst)
+                        changed = True
+                if changed and os.path.exists(os.path.join(SITE, ".uploaded")):
+                    os.remove(os.path.join(SITE, ".uploaded"))     # so a failed upload is tried again
+                if not changed and os.path.exists(os.path.join(SITE, ".uploaded")):
+                    continue
+            if pages.config():
+                pages.deploy(SITE)
+                open(os.path.join(SITE, ".uploaded"), "w").close()
+            elif not fresh:
+                print("hubscope: no " + pages.env_file() + ", not uploading", flush=True)
+        except Exception:
+            traceback.print_exc()
+            time.sleep(600)
 
 
 _names = (0, [])
@@ -98,6 +147,12 @@ class Handler(BaseHTTPRequestHandler):
         if path in STATIC:
             body, gz, ctype = STATIC[path]
             return self.send(200, body, ctype, gz=gz, cache="no-cache" if path == "/" else "max-age=86400")
+        if path.startswith("/data/") and SITE and ".." not in path:
+            f = os.path.join(SITE, path.lstrip("/"))
+            if os.path.isfile(f):
+                return self.send(200, open(f, "rb").read(), TYPES.get(os.path.splitext(f)[1], "application/octet-stream"),
+                                 cache="max-age=900")
+            return self.send(404 if R.loaded and os.path.isdir(SITE) else 503, {"error": "not found"})
         if not R.loaded and path.startswith("/api/") and path != "/api/status":
             return self.send(503, {"error": "loading routes, try again in a minute"})
         if path == "/api/airports":
@@ -129,6 +184,7 @@ def main():
             os._exit(0)
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    threading.Thread(target=publish, daemon=True, name="publish").start()
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"hubscope: http://localhost:{args.port}", flush=True)
     srv.serve_forever()

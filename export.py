@@ -1,0 +1,91 @@
+"""The static site for Cloudflare Pages: every answer the server gives, written out as files, so the public site needs
+no server. The running server calls export() every few hours (it already has the routes and sightings loaded; coding
+has no memory for a second copy) and then pages.py uploads what changed.
+
+    site/index.html, lines.json             the page and the map
+    site/data/airports.json                 every airport with routes, busiest first (also the search list)
+    site/data/a/<ID>.json                   one airport: {"lately": hub, "all": hub}, as /api/hub gave them
+    site/data/l/<ID>.json                   the flights on each of its lines, compact (see LEG_FIELDS)
+
+Flights in l/ files are arrays, not objects, to keep ~1.3 million of them small:
+    [callsign, flight number, airline code, 1 if from <ID> else 0, "A-B-C", last seen (unix s, 0 = never), [[type, n], ...]]
+with the airline and aircraft type names once per file in "airlines" and "types".
+"""
+import gc
+import json
+import os
+import shutil
+import time
+from collections import defaultdict
+
+from scope.core import gc_nm
+
+LEG_FIELDS = ["cs", "flight", "airline", "out", "route", "seen", "types"]
+
+
+def dump(path, obj):
+    with open(path, "w") as f:
+        json.dump(obj, f, separators=(",", ":"))
+
+
+def export(R, S, web_dir, lines_path, out_dir):
+    """write the whole site into out_dir (built beside it, then swapped in)"""
+    t0 = time.time()
+    tmp = out_dir + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(os.path.join(tmp, "data", "a"))
+    os.makedirs(os.path.join(tmp, "data", "l"))
+    shutil.copy(os.path.join(web_dir, "index.html"), os.path.join(tmp, "index.html"))
+    shutil.copy(lines_path, os.path.join(tmp, "lines.json"))
+    with open(os.path.join(tmp, "_headers"), "w") as f:
+        f.write("/data/*\n  Cache-Control: public, max-age=900\n/lines.json\n  Cache-Control: public, max-age=86400\n"
+                "/\n  Cache-Control: no-cache\n")
+
+    R._index = (0, None)                      # count "flying lately" afresh
+    idx = R.index()
+    for row in idx["airports"]:              # the country, for the search list
+        row.append(R.airports.by_id[row[0]][4] if row[0] in R.airports.by_id else "")
+    dump(os.path.join(tmp, "data", "airports.json"),
+         {"version": idx["version"], "built": int(time.time()), "recent_s": 14 * 86400,
+          "fields": ["id", "iata", "name", "city", "lat", "lon", "dests", "dests_lately", "country"], "airports": idx["airports"]})
+
+    c = R.con()
+    n = 0
+    for row in idx["airports"]:
+        ident = row[0]
+        dump(os.path.join(tmp, "data", "a", ident + ".json"), {"lately": R.hub(ident, False), "all": R.hub(ident, True)})
+        rows = c.execute("SELECT l.b, l.cs, l.out, f.airline, f.num, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
+                         "WHERE l.a = ?", (ident,)).fetchall()
+        names = R.airline_names({r[3] for r in rows})
+        legs, types = defaultdict(list), {}
+        for b, cs, o, code, num, route in rows:
+            iata = names.get(code, (code, ""))[1]
+            s = S.seen(cs)
+            tl = s[1].most_common() if s else []
+            for t, _ in tl:
+                if t not in types:
+                    types[t] = S.type_name(t)
+            legs[b].append([cs, (iata + " " + num) if iata and num else "", code, 1 if o else 0, route,
+                            int(s[0]) if s else 0, [[t, k] for t, k in tl]])
+        a = R.airports.by_id[ident]
+        out = {}
+        for b, fl in legs.items():
+            p = R.airports.by_id.get(b)
+            if not p:
+                continue
+            fl.sort(key=lambda f: (not f[5], not f[3], names.get(f[2], (f[2],))[0], len(f[0]), f[0]))
+            out[b] = {"nm": round(gc_nm(a[5], a[6], p[5], p[6])), "flights": fl}
+        dump(os.path.join(tmp, "data", "l", ident + ".json"),
+             {"fields": LEG_FIELDS, "airlines": {k: v[0] for k, v in names.items()}, "types": types, "legs": out})
+        n += 1
+        if n % 200 == 0:
+            gc.collect()
+
+    old = out_dir + ".old"
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.exists(out_dir):
+        os.rename(out_dir, old)
+    os.rename(tmp, out_dir)
+    shutil.rmtree(old, ignore_errors=True)
+    print(f"hubscope: exported {n} airports to {out_dir} in {time.time() - t0:.0f} s", flush=True)
+    return n

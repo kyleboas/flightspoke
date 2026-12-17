@@ -341,13 +341,44 @@ function tip(h, x, y) {
 function hide() { $("tip").style.display = "none"; }
 
 // ---- data ----
-async function api(path) {
-  for (let i = 0; i < 20; i++) {
-    const r = await fetch(path);
-    if (r.status !== 503) return r.json();
-    await new Promise(ok => setTimeout(ok, 3000));
+// Everything comes from static files (export.py writes them every few hours; Cloudflare Pages serves them):
+// data/airports.json, then data/a/<ID>.json for an airport and data/l/<ID>.json for its lines' flights.
+const cache = new Map();
+function getJSON(path) {
+  if (!cache.has(path)) cache.set(path, fetch(path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(e => { cache.delete(path); throw e; }));
+  return cache.get(path);
+}
+let built = 0, RECENT_S = 14 * 86400;
+const byCode = new Map();                    // ICAO ident and IATA code -> airport row
+function ident(code) { const a = byCode.get(code); return a ? a[0] : null; }
+async function loadHub(code, all) {
+  const id = ident(code); if (!id) return {error: "No airline routes from " + code + "."};
+  try { return (await getJSON(`data/a/${encodeURIComponent(id)}.json`))[all ? "all" : "lately"]; }
+  catch { return {error: "Couldn't load " + id + ". Try again."}; }
+}
+async function loadLeg(x, y) {
+  const a = ident(x); if (!a) return {error: "unknown airport"};
+  let d, h;
+  try { [d, h] = await Promise.all([getJSON(`data/l/${encodeURIComponent(a)}.json`), getJSON(`data/a/${encodeURIComponent(a)}.json`)]); }
+  catch { return {error: "Couldn't load the flights. Try again."}; }
+  const b = ident(y), l = b && d.legs[b];
+  const place = h.all.spokes.find(s => s.id === b);
+  if (!l || !place) return {error: "no flights"};
+  const flights = l.flights.map(([cs, flight, airline, out, route, seen, types]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
+    dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""])}));
+  return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights};
+}
+function searchIndex(q) {
+  q = q.trim().toUpperCase(); if (!q) return [];
+  const rank = [];
+  for (const a of index) {
+    const id = a[0].toUpperCase(), iata = (a[1] || "").toUpperCase();
+    const r = q === id || q === iata ? 0 : id.startsWith(q) || (iata && iata.startsWith(q)) ? 1 : `${a[2]} ${a[3] || ""}`.toUpperCase().includes(q) ? 2 : -1;
+    if (r >= 0) rank.push([r, -a[6], a]);
   }
-  throw new Error("busy");
+  rank.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  return rank.slice(0, 10).map(([, , a]) => [a[0], a[1], a[2], a[3], a[8] || "", a[6]]);
 }
 const ago = t => { if (!t) return ""; const s = Date.now() / 1000 - t;
   return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min ago" : s < 86400 * 2 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
@@ -357,7 +388,7 @@ async function route() {
   const [a, b] = location.hash.slice(1).toUpperCase().split("/");
   if (!a) { hub = null; leg = null; airline = null; showHub(); showLeg(); dirty = true; return; }
   if (!hub || hub.hub.id !== a || hub.all !== everything) {
-    const h = await api(`/api/hub?id=${encodeURIComponent(a)}${everything ? "&all=1" : ""}`);
+    const h = await loadHub(a, everything);
     if (h.error) { $("sum").innerHTML = `<span class="dim">${esc(h.error)}</span>`; return; }
     const fresh = !hub || hub.hub.id !== h.hub.id;
     hub = h;
@@ -372,7 +403,7 @@ async function route() {
   if (!leg || leg.b.id !== b) legOld = false;
   leg = null;
   if (b) {
-    const l = await api(`/api/leg?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+    const l = await loadLeg(a, b);
     if (!l.error) leg = l;
   }
   showLeg(); dirty = true;
@@ -471,7 +502,7 @@ $("q").addEventListener("keydown", e => {
 });
 async function search() {
   const q = $("q").value.trim();
-  found = q ? await api("/api/search?q=" + encodeURIComponent(q)) : []; sel = found.length ? 0 : -1; paint();
+  found = searchIndex(q); sel = found.length ? 0 : -1; paint();
 }
 function paint() {
   $("results").innerHTML = found.map((a, i) => `<div data-i="${i}" class="${i === sel ? "sel" : ""}"><b>${esc(a[0])}</b>${esc(a[2])}
@@ -485,9 +516,11 @@ $("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElem
 // ---- start ----
 new ResizeObserver(resize).observe(wrap); resize();
 scale = fitScale(5400);
-fetch("/lines.json").then(r => r.json()).then(l => { lines = l; dirty = true; });
-api("/api/airports").then(d => {
-  index = d.airports;
+fetch("lines.json").then(r => r.json()).then(l => { lines = l; dirty = true; });
+getJSON("data/airports.json").then(d => {
+  index = d.airports; built = d.built; RECENT_S = d.recent_s || RECENT_S;
+  for (const a of index) { if (a[1] && !byCode.has(a[1].toUpperCase())) byCode.set(a[1].toUpperCase(), a); }
+  for (const a of index) byCode.set(a[0].toUpperCase(), a);
   if (!index.some(a => a[7])) everything = true;      // nothing sampled yet: every known route
   dirty = true; route();
 });
