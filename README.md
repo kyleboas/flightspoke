@@ -1,7 +1,7 @@
 # hubscope
 
 Pick an airport and see every airport its airlines fly to, as a hub with spokes. Click a spoke for the airlines,
-flight numbers and aircraft types on that route. Live at https://hubscope.kyleboas.com.
+flight numbers and aircraft types on that route. Live at https://flightspoke.kyleboas.com.
 
 - **The map** is an azimuthal equidistant projection centred on the airport, so every route is a straight line
   (its great circle) and the rings are true distances.
