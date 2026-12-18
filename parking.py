@@ -17,7 +17,7 @@ import urllib.request
 from collections import Counter, OrderedDict
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
-UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/realworldhubs)"}
+UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/flightspoke)"}
 QUERY = ('[out:json][timeout:150][bbox:{s:.4f},{w:.4f},{n:.4f},{e:.4f}];'      # a box: much cheaper than around: on nwr
          '(nwr["aeroway"="terminal"];node["aeroway"~"^(gate|parking_position)$"];);out geom;')
 RADIUS_M = 6000              # half the box's side
