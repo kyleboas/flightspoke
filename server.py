@@ -4,8 +4,8 @@ spokes; click a spoke for the airlines, flights and aircraft types on it.
     python3 server.py [--scope ../scope] [--port 8809] [--host 127.0.0.1] [--state DIR]
 
 It uses scope (https://github.com/kyleboas/scope) as a library: its airports (OurAirports), aircraft types and map
-lines. Standard library only. It also keeps the static copy of the site (export.py) fresh and uploads it to
-Cloudflare Pages (pages.py), which is what the public site is.
+lines. Standard library only. It also keeps the static copy of the site (export.py) fresh and pushes it to
+the repo's `site` branch, which Cloudflare Pages serves as the public site.
 """
 import argparse
 import gzip
@@ -53,40 +53,35 @@ def setup(scope_dir, state_dir):
 
 
 def publish():
-    """keep the static site (export.py) fresh and on Cloudflare Pages (pages.py): all of it every EXPORT_EVERY_S,
-    or when the routes are new; just the page and map when a deploy changed them"""
+    """keep the static site (export.py) fresh and on the repo's `site` branch, which Cloudflare Pages serves: all of it
+    every EXPORT_EVERY_S or when the routes are new; just the page and map when a deploy changed them"""
+    import subprocess
     import export
-    import pages
     mark = os.path.join(SITE, ".built")
+    remote = subprocess.run(["git", "-C", HERE, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    pushed = None
     while True:
         time.sleep(60)
         if not R.loaded:
             continue
         try:
             built, version = (open(mark).read().split() + ["0", ""])[:2] if os.path.exists(mark) else ("0", "")
-            fresh = time.time() - float(built) < EXPORT_EVERY_S and version == R.version
-            if not fresh:
+            if time.time() - float(built) >= EXPORT_EVERY_S or version != R.version:
                 export.export(R, S, os.path.join(HERE, "web"), LINES, SITE)
                 with open(mark, "w") as f:
                     f.write(f"{time.time():.0f} {R.version}")
             else:
-                changed = False
                 for src, name in ((os.path.join(HERE, "web", "index.html"), "index.html"), (LINES, "lines.json")):
                     dst = os.path.join(SITE, name)
                     if open(src, "rb").read() != open(dst, "rb").read():
                         with open(dst + ".tmp", "wb") as f:
                             f.write(open(src, "rb").read())
                         os.replace(dst + ".tmp", dst)
-                        changed = True
-                if changed and os.path.exists(os.path.join(SITE, ".uploaded")):
-                    os.remove(os.path.join(SITE, ".uploaded"))     # so a failed upload is tried again
-                if not changed and os.path.exists(os.path.join(SITE, ".uploaded")):
-                    continue
-            if pages.config():
-                pages.deploy(SITE)
-                open(os.path.join(SITE, ".uploaded"), "w").close()
-            elif not fresh:
-                print("hubscope: no " + pages.env_file() + ", not uploading", flush=True)
+            stamp = (os.path.getmtime(mark), os.path.getmtime(os.path.join(SITE, "index.html")),
+                     os.path.getmtime(os.path.join(SITE, "lines.json")))
+            if remote and os.environ.get("HUBSCOPE_PUSH", "1") != "0" and stamp != pushed:
+                export.push(SITE, os.path.join(os.path.dirname(SITE), "site.git"), remote)
+                pushed = stamp
         except Exception:
             traceback.print_exc()
             time.sleep(600)

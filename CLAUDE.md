@@ -11,5 +11,5 @@ Coding has about 2 GB of RAM and little free. Keep the routes on disk (routes.sq
 
 # Public site
 
-flightspoke.kyleboas.com is meant to be served by Cloudflare Pages (project flightspoke) from the files export.py writes;
-the server on coding builds and uploads them (pages.py). The page must work from those static files alone: no /api calls.
+flightspoke.kyleboas.com is served by Cloudflare Pages from the repo's `site` branch, which the server on coding
+force-pushes (export.py) every 6 hours. Don't commit to `site` by hand or merge it into main. The page must work from those static files alone: no /api calls.

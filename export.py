@@ -1,6 +1,6 @@
 """The static site for Cloudflare Pages: every answer the server gives, written out as files, so the public site needs
 no server. The running server calls export() every few hours (it already has the routes and sightings loaded; coding
-has no memory for a second copy) and then pages.py uploads what changed.
+has no memory for a second copy) and then push() puts it on the repo's `site` branch, which Cloudflare Pages builds.
 
     site/index.html, lines.json             the page and the map
     site/data/airports.json                 every airport with routes, busiest first (also the search list)
@@ -89,3 +89,33 @@ def export(R, S, web_dir, lines_path, out_dir):
     shutil.rmtree(old, ignore_errors=True)
     print(f"hubscope: exported {n} airports to {out_dir} in {time.time() - t0:.0f} s", flush=True)
     return n
+
+
+def push(site_dir, git_dir, remote, branch="site"):
+    """publish site_dir as the only commit on `branch` (force-pushed, so the repo doesn't grow by 100 MB a day);
+    Cloudflare Pages builds that branch. The last one is kept locally so only changed files are sent."""
+    import subprocess
+    site_dir, git_dir = os.path.abspath(site_dir), os.path.abspath(git_dir)
+    env = {**os.environ, "GIT_DIR": git_dir, "GIT_WORK_TREE": site_dir, "GIT_INDEX_FILE": os.path.join(git_dir, "index"),
+           "GIT_AUTHOR_NAME": "hubscope", "GIT_AUTHOR_EMAIL": "hubscope@localhost",
+           "GIT_COMMITTER_NAME": "hubscope", "GIT_COMMITTER_EMAIL": "hubscope@localhost"}
+    git = lambda *a: subprocess.run(["git", *a], env=env, cwd=site_dir, check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
+    if not os.path.exists(os.path.join(git_dir, "HEAD")):
+        subprocess.run(["git", "init", "-q", "--bare", git_dir], check=True)
+        git("config", "core.logAllRefUpdates", "false")
+        with open(os.path.join(git_dir, "info", "exclude"), "a") as f:
+            f.write(".*\n")
+    t0 = time.time()
+    git("add", "-A", ".")
+    tree = git("write-tree")
+    try:
+        if git("rev-parse", f"refs/heads/{branch}^{{tree}}") == tree:
+            return False                                   # nothing changed
+    except subprocess.CalledProcessError:
+        pass
+    commit = git("commit-tree", tree, "-m", "site " + time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()))
+    git("push", "-q", "-f", remote, f"{commit}:refs/heads/{branch}")
+    git("update-ref", f"refs/heads/{branch}", commit)
+    git("gc", "-q", "--prune=now")
+    print(f"hubscope: pushed the site to {branch} in {time.time() - t0:.0f} s", flush=True)
+    return True

@@ -34,21 +34,13 @@ or without for systemd user units.
 
 ## Static site (Cloudflare Pages)
 
-The public site needs no server: every few hours (and when the routes are new) the server writes every answer out
-as files (`export.py`: `data/airports.json`, `data/a/<ICAO>.json` per airport, `data/l/<ICAO>.json` with the flights
-on its lines; about 7,500 files, 120 MB) into `state/site/`, and `pages.py` uploads what changed to Cloudflare
-Pages with its Direct Upload API (standard library, no wrangler). A change to the page alone is uploaded within a
-minute of the deploy. The page reads only those files, so `localhost:8809` serves them too.
-
-Uploading needs `~/.config/hubscope/pages.env` (or `$HUBSCOPE_PAGES_ENV`), readable only by you:
-
-```
-CF_API_TOKEN=...        # a token with Account > Cloudflare Pages > Edit
-CF_ACCOUNT_ID=...
-PAGES_PROJECT=flightspoke
-```
-
-Without it the site is exported but not uploaded. `python3 pages.py state/site` uploads by hand.
+The public site needs no server: every 6 hours (and when the routes are new) the server writes every answer out as
+files (`export.py`: `data/airports.json`, `data/a/<ICAO>.json` per airport, `data/l/<ICAO>.json` with the flights on
+its lines; about 7,500 files, 120 MB) into `state/site/` and force-pushes them as the only commit on this repo's
+`site` branch. Cloudflare Pages is connected to the repo with `site` as its production branch, no build command and
+`/` as the output folder. A change to the page alone reaches `site` within a minute of the deploy. The page reads
+only those files, so `localhost:8809` serves them too. `HUBSCOPE_PUSH=0` turns the push off (it uses the checkout's
+own `origin` and git credentials).
 
 ## API
 
