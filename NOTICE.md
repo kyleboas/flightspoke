@@ -6,6 +6,8 @@ hubscope's code is MIT-licensed (see LICENSE). Its data:
   (<https://github.com/vradarserver/standing-data>), CC0 1.0. They're crowd-sourced, and some are out of date.
 - **Aircraft types per flight** are counted from adsb.fi's open data API (<https://github.com/adsbfi/opendata>),
   which is free for personal, non-commercial use.
+- **Terminals and gates** (where flights park) are from OpenStreetMap, © OpenStreetMap contributors, under the
+  Open Database License (<https://www.openstreetmap.org/copyright>), fetched through the Overpass API.
 - **Airports, map lines and aircraft type names** come through scope (<https://github.com/kyleboas/scope>): OurAirports
   (public domain), Natural Earth (public domain) and ICAO Doc 8643 designators as compiled by tar1090-db. See scope's NOTICE.
 

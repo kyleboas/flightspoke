@@ -2,6 +2,7 @@
 adsb.fi's open data API (https://github.com/adsbfi/opendata, free for personal, non-commercial use) around the world's big airports, one 250 nm circle at a time, gently
 (one request every 10 s once the first sweep is done; adsb.fi allows one a second), and counts the type each
 airline callsign is flying. A flight is counted once per 6 hours however many circles see it.
+Aircraft standing still on the ground go to parking.py, which works out the terminal and gate.
 
 Kept in <state dir>/sightings.json.gz: {callsign: {type: [times counted, last seen]}}. Types not seen for 60 days
 are dropped, so a route's types follow the airline's fleet changes.
@@ -36,9 +37,10 @@ def circles(airports):
 
 
 class Sightings:
-    def __init__(self, airports, state_dir, known=None):
+    def __init__(self, airports, state_dir, known=None, parking=None):
         self.path = os.path.join(state_dir, "sightings.json.gz")
-        self.known = known             # callsigns -> the ones worth keeping (those with routes)
+        self.known = known             # callsigns -> {callsign: route} for the ones worth keeping (those with routes)
+        self.parking = parking         # parking.Parking: where flights stand still on the ground
         self.lock = threading.Lock()
         self.data = {}
         self.types = {}
@@ -76,12 +78,19 @@ class Sightings:
         with urllib.request.urlopen(urllib.request.Request(URL.format(lat=lat, lon=lon), headers=UA), timeout=20) as r:
             d = json.loads(r.read())
         now = int(time.time())
-        got = {}
+        got, parked = {}, {}
         for ac in d.get("aircraft") or d.get("ac") or []:
             cs, t = (ac.get("flight") or "").strip().upper(), (ac.get("t") or "").strip().upper()
             if cs and t:
                 got[cs] = t
+                if (ac.get("alt_baro") == "ground" and (ac.get("gs") or 0) < 1 and ac.get("lat") is not None
+                        and (ac.get("seen_pos") or 0) < 60):
+                    parked[cs] = (ac["lat"], ac["lon"])
         keep = self.known(got) if self.known else got
+        if self.parking:
+            for cs, (lat, lon) in parked.items():
+                if keep.get(cs):
+                    self.parking.saw(cs, keep[cs], lat, lon, now)
         with self.lock:
             for cs in keep:
                 t = got[cs]
@@ -124,6 +133,9 @@ class Sightings:
                     self.prune()
                     try:
                         self.save()
+                        if self.parking:
+                            self.parking.prune()
+                            self.parking.save()
                     except OSError as e:
                         print(f"hubscope: can't save sightings: {e}", flush=True)
                     saved = time.time()

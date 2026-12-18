@@ -21,14 +21,14 @@ from urllib.parse import parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = {}
-R = S = AIRPORTS = None
+R = S = P = AIRPORTS = None
 SITE = LINES = None
 EXPORT_EVERY_S = 6 * 3600
 TYPES = {".json": "application/json", ".html": "text/html; charset=utf-8"}
 
 
 def setup(scope_dir, state_dir):
-    global R, S, AIRPORTS, SITE, LINES
+    global R, S, P, AIRPORTS, SITE, LINES
     scope_dir = os.path.abspath(scope_dir)
     if not os.path.isfile(os.path.join(scope_dir, "scope", "core.py")):
         raise SystemExit(f"no scope checkout at {scope_dir} (use --scope)")
@@ -36,13 +36,16 @@ def setup(scope_dir, state_dir):
     from scope import core
     import routes
     import sightings
+    import parking
     os.makedirs(state_dir, exist_ok=True)
     AIRPORTS = core.Airports()
     for a in AIRPORTS.all:          # runways and frequencies aren't used here: keep memory small
         del a[9:]
     AIRPORTS.major = []
     holder = {}
-    S = sightings.Sightings(AIRPORTS, state_dir, known=lambda cs: holder["r"].known(cs) if "r" in holder and holder["r"].loaded else set())
+    P = parking.Parking(AIRPORTS, state_dir)
+    S = sightings.Sightings(AIRPORTS, state_dir, known=lambda cs: holder["r"].known(cs) if "r" in holder and holder["r"].loaded else {},
+                            parking=P)
     R = holder["r"] = routes.Routes(AIRPORTS, S, state_dir)
     page = open(os.path.join(HERE, "web", "index.html"), "rb").read()
     LINES = os.path.join(scope_dir, "web", "geo", "lines.json")
@@ -67,7 +70,7 @@ def publish():
         try:
             built, version = (open(mark).read().split() + ["0", ""])[:2] if os.path.exists(mark) else ("0", "")
             if time.time() - float(built) >= EXPORT_EVERY_S or version != R.version:
-                export.export(R, S, os.path.join(HERE, "web"), LINES, SITE)
+                export.export(R, S, P, os.path.join(HERE, "web"), LINES, SITE)
                 with open(mark, "w") as f:
                     f.write(f"{time.time():.0f} {R.version}")
             else:
@@ -159,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/leg":
             return self.send(200, R.leg(s("a"), s("b")))
         if path == "/api/status":
-            return self.send(200, {"routes": R.count, "version": R.version, "sightings": S.status()})
+            return self.send(200, {"routes": R.count, "version": R.version, "sightings": S.status(), "parking": P.status()})
         self.send(404, {"error": "not found"})
 
 
@@ -175,6 +178,7 @@ def main():
     def stop(*_):
         try:
             S.save()               # keep what's been sampled since the last save (a deploy restarts the service)
+            P.save()
         finally:
             os._exit(0)
     signal.signal(signal.SIGTERM, stop)

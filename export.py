@@ -8,8 +8,11 @@ has no memory for a second copy) and then push() puts it on the repo's `site` br
     site/data/l/<ID>.json                   the flights on each of its lines, compact (see LEG_FIELDS)
 
 Flights in l/ files are arrays, not objects, to keep ~1.3 million of them small:
-    [callsign, flight number, airline code, 1 if from <ID> else 0, "A-B-C", last seen (unix s, 0 = never), [[type, n], ...]]
-with the airline and aircraft type names once per file in "airlines" and "types".
+    [callsign, flight number, airline code, 1 if from <ID> else 0, "A-B-C", last seen (unix s, 0 = never), [[type, n], ...],
+     [where it parks at <ID>, where it parks at the other end]]
+with the airline and aircraft type names once per file in "airlines" and "types". Where it parks (parking.py) is
+[[terminal, gate, times seen], ...], most usual first, [] if never seen parked. a/<ID>.json also gets "parking":
+{airline code: [[terminal, flights], ...]}, the terminals each airline's flights park at here.
 """
 import gc
 import json
@@ -20,7 +23,8 @@ from collections import defaultdict
 
 from scope.core import gc_nm
 
-LEG_FIELDS = ["cs", "flight", "airline", "out", "route", "seen", "types"]
+LEG_FIELDS = ["cs", "flight", "airline", "out", "route", "seen", "types", "park"]
+PARK_SHOWN = 4               # spots per flight per end
 
 
 def dump(path, obj):
@@ -28,7 +32,7 @@ def dump(path, obj):
         json.dump(obj, f, separators=(",", ":"))
 
 
-def export(R, S, web_dir, lines_path, out_dir):
+def export(R, S, P, web_dir, lines_path, out_dir):
     """write the whole site into out_dir (built beside it, then swapped in)"""
     t0 = time.time()
     tmp = out_dir + ".new"
@@ -53,11 +57,10 @@ def export(R, S, web_dir, lines_path, out_dir):
     n = 0
     for row in idx["airports"]:
         ident = row[0]
-        dump(os.path.join(tmp, "data", "a", ident + ".json"), {"lately": R.hub(ident, False), "all": R.hub(ident, True)})
         rows = c.execute("SELECT l.b, l.cs, l.out, f.airline, f.num, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
                          "WHERE l.a = ?", (ident,)).fetchall()
         names = R.airline_names({r[3] for r in rows})
-        legs, types = defaultdict(list), {}
+        legs, types, terms = defaultdict(list), {}, defaultdict(lambda: defaultdict(set))
         for b, cs, o, code, num, route in rows:
             iata = names.get(code, (code, ""))[1]
             s = S.seen(cs)
@@ -65,8 +68,15 @@ def export(R, S, web_dir, lines_path, out_dir):
             for t, _ in tl:
                 if t not in types:
                     types[t] = S.type_name(t)
+            here, there = P.at(cs, ident), P.at(cs, b)
+            for term, _, _ in here:
+                if term:
+                    terms[code][term].add(cs)
             legs[b].append([cs, (iata + " " + num) if iata and num else "", code, 1 if o else 0, route,
-                            int(s[0]) if s else 0, [[t, k] for t, k in tl]])
+                            int(s[0]) if s else 0, [[t, k] for t, k in tl], [here[:PARK_SHOWN], there[:PARK_SHOWN]]])
+        dump(os.path.join(tmp, "data", "a", ident + ".json"), {
+            "lately": R.hub(ident, False), "all": R.hub(ident, True),
+            "parking": {code: sorted(([t, len(v)] for t, v in ts.items()), key=lambda r: -r[1]) for code, ts in terms.items()}})
         a = R.airports.by_id[ident]
         out = {}
         for b, fl in legs.items():

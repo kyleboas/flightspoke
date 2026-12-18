@@ -13,6 +13,11 @@ flight numbers and aircraft types on that route. Live at https://flightspoke.kyl
   circles of 250 nm, one request every 10 s) and records which callsigns are flying and on which aircraft type.
   By default only flights seen in the last 14 days are shown; "All known routes" shows the rest, dashed. The
   aircraft types come from the same sightings, so a new install needs a day or two before they fill in.
+- **Where they park:** aircraft in those samples standing still on the ground near one of their route's airports
+  are matched to that airport's terminals, gates and stands from [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  (fetched once per airport through the Overpass API, refreshed every 60 days). Each flight counts once per 6 hours
+  per airport, so over a few days a flight's usual terminal and gates show on its line, and each airline's
+  terminals on the airport.
 
 ## Run
 

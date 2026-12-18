@@ -133,10 +133,10 @@ class Routes:
 
     # ---- for sightings.py ----
     def known(self, callsigns):
-        """the callsigns that have routes"""
-        out, c = set(), self.con()
+        """{callsign: route "A-B-C"} for the callsigns that have routes"""
+        out, c = {}, self.con()
         for ch in chunks(callsigns):
-            out.update(r[0] for r in c.execute(f"SELECT cs FROM flights WHERE cs IN ({','.join('?' * len(ch))})", ch))
+            out.update(c.execute(f"SELECT cs, route FROM flights WHERE cs IN ({','.join('?' * len(ch))})", ch))
         return out
 
     # ---- answers for the page ----

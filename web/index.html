@@ -354,7 +354,7 @@ const byCode = new Map();                    // ICAO ident and IATA code -> airp
 function ident(code) { const a = byCode.get(code); return a ? a[0] : null; }
 async function loadHub(code, all) {
   const id = ident(code); if (!id) return {error: "No airline routes from " + code + "."};
-  try { return (await getJSON(`data/a/${encodeURIComponent(id)}.json`))[all ? "all" : "lately"]; }
+  try { const d = await getJSON(`data/a/${encodeURIComponent(id)}.json`); return {...d[all ? "all" : "lately"], parking: d.parking || {}}; }
   catch { return {error: "Couldn't load " + id + ". Try again."}; }
 }
 async function loadLeg(x, y) {
@@ -365,9 +365,25 @@ async function loadLeg(x, y) {
   const b = ident(y), l = b && d.legs[b];
   const place = h.all.spokes.find(s => s.id === b);
   if (!l || !place) return {error: "no flights"};
-  const flights = l.flights.map(([cs, flight, airline, out, route, seen, types]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
-    dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""])}));
+  const flights = l.flights.map(([cs, flight, airline, out, route, seen, types, park]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
+    dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""]), park: park || [[], []]}));
   return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights};
+}
+// where a flight parks: [[terminal, "gate F12" / "stand 301" / "", times], ...] -> "Terminal 3 · gates F12, F14"
+function tally(rows) {
+  const t = new Map(), g = new Map();
+  for (const [term, gate, n] of rows) { if (term) t.set(term, (t.get(term) || 0) + n); if (gate) g.set(gate, (g.get(gate) || 0) + n); }
+  const top = m => [...m.entries()].sort((x, y) => y[1] - x[1]);
+  return [top(t), top(g)];
+}
+function gateList(gs) {
+  const kinds = new Map();
+  for (const [label] of gs) { const [k, ...r] = label.split(" "); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(r.join(" ")); }
+  return [...kinds.entries()].map(([k, refs]) => (refs.length > 1 ? k + "s " : k + " ") + refs.join(", ")).join(" · ");
+}
+function parkText(rows) {
+  const [t, g] = tally(rows);
+  return [t.slice(0, 2).map(x => x[0]).join(" or "), gateList(g.slice(0, 3))].filter(Boolean).join(" · ");
 }
 function searchIndex(q) {
   q = q.trim().toUpperCase(); if (!q) return [];
@@ -412,6 +428,7 @@ addEventListener("hashchange", route);
 
 const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
   aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> · airports: OurAirports ·
+  terminals: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> ·
   <a href="https://github.com/kyleboas/realworldhubs" target="_blank" rel="noopener">source</a></div>`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -451,7 +468,7 @@ function showHub() {
       <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
         "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
     <h4>Airlines${airline ? ` · <a href="#" id="allal">show all</a>` : ""}</h4>
-    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}</span><span class="n">${sp.filter(s => s.airlines.some(x => x[0] === a[0])).length}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`}
+    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${sp.filter(s => s.airlines.some(x => x[0] === a[0])).length}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`}
     <h4>Destinations</h4>
     ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><b>${esc(s.id)}</b> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}` + FOOT;
   el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => { airline = airline === r.dataset.al ? null : r.dataset.al; showHub(); dirty = true; });
@@ -471,17 +488,23 @@ function showLeg() {
   const out = fl.filter(f => f.dir === "out").length;
   const types = {}; for (const f of fl) for (const [t, n, name] of f.types) types[t] = [(types[t] || [0])[0] + n, name];
   const tlist = Object.entries(types).sort((x, y) => y[1][0] - x[1][0]);
+  const parks = [0, 1].map(end => tally(fl.flatMap(f => f.park[end]))[0].slice(0, 4));     // terminals at each end
+  const parkLine = (id, ts) => ts.length ? `<div><span class="dim">Parks at ${esc(id)}:</span> ${ts.map(([t]) => esc(t)).join(", ")}</div>` : "";
+  const flPark = f => [[a.id, f.park[0]], [b.id, f.park[1]]].filter(([, r]) => r.length)
+    .map(([id, r]) => `<span class="when">At ${esc(id)}: <span style="color:var(--fg2)">${esc(parkText(r))}</span></span>`).join("");
   $("sum").innerHTML = `<b>${esc(a.id)} – ${esc(b.id)}</b> <span class="dim">· ${leg.nm.toLocaleString()} nm · ${plural(fl.length, "flight")}</span>`;
   box.innerHTML = `<button class="x" id="close" title="Close">✕</button>
     <div class="big">${esc(a.id)} – ${esc(b.id)}</div>
     <div class="dim">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()} nm</div>
     <div style="margin-top:4px">${out} from ${esc(a.id)} · ${fl.length - out} back</div>
+    ${parks[0].length || parks[1].length ? `<div style="margin-top:6px">${parkLine(a.id, parks[0])}${parkLine(b.id, parks[1])}</div>` : ""}
     ${tlist.length ? `<div class="chips" style="margin-top:6px">${tlist.slice(0, 8).map(([t, v]) => `<span title="${esc(v[1])}">${esc(t)}</span>`).join("")}</div>` : ""}
     <button class="tb" id="mkhub">Show ${esc(b.id)}'s routes</button>
     <div style="margin-top:10px">${fl.length ? fl.map(f => `<div class="fl${lately(f) ? "" : " old"}">
         <b>${esc(f.flight || f.cs)}</b><span>${esc(f.name)} <span class="dim">${f.dir === "out" ? "→" : "←"}${f.flight && f.cs !== f.flight ? " " + esc(f.cs) : ""}</span></span>
         ${f.route.length > 2 ? `<span class="when">${f.route.map(esc).join(" – ")}</span>` : ""}
         ${f.types.length ? `<div class="chips">${f.types.slice(0, 4).map(([t, n, name]) => `<span title="${esc(name)}">${esc(t)}${name ? ` <i>${esc(name)}</i>` : ""}</span>`).join("")}</div>` : ""}
+        ${flPark(f)}
         <span class="when">${f.seen ? "seen " + ago(f.seen) : "not seen"}</span></div>`).join("") : `<div class="dim">No flights.</div>`}</div>` +
     (old.length && !showOld ? `<div style="margin-top:8px"><a href="#" class="lk" id="showold">${plural(old.length, "more flight number")} not seen lately</a></div>` : "") +
     (showOld && old.length ? `<div class="dim" style="margin-top:8px">Dimmed: in the route list but not seen flying in the last 14 days. Some are long gone.</div>` : "");
