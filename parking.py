@@ -18,9 +18,9 @@ from collections import Counter, OrderedDict
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
 UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/realworldhubs)"}
-QUERY = ('[out:json][timeout:90];(nwr["aeroway"="terminal"](around:{r},{lat},{lon});'
-         'node["aeroway"~"^(gate|parking_position)$"](around:{r},{lat},{lon}););out geom;')
-RADIUS_M = 6000
+QUERY = ('[out:json][timeout:150][bbox:{s:.4f},{w:.4f},{n:.4f},{e:.4f}];'      # a box: much cheaper than around: on nwr
+         '(nwr["aeroway"="terminal"];node["aeroway"~"^(gate|parking_position)$"];);out geom;')
+RADIUS_M = 6000              # half the box's side
 REFRESH_S = 60 * 86400
 FETCH_EVERY_S = 20
 NEAR_AIRPORT_NM = 4          # a parked aircraft this close to one of its route's airports is parked there
@@ -167,9 +167,11 @@ class Parking:
 
     def fetch(self, ident):
         ap = self.airports.by_id[ident]
-        q = QUERY.format(r=RADIUS_M, lat=ap[5], lon=ap[6])
+        my, mx = metres(ap[5])
+        dy, dx = RADIUS_M / my, RADIUS_M / max(mx, 1000)
+        q = QUERY.format(s=ap[5] - dy, w=ap[6] - dx, n=ap[5] + dy, e=ap[6] + dx)
         req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(), headers=UA)
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=180) as r:
             raw = parse(json.loads(r.read()).get("elements") or [])
         tmp = self.osm_path(ident) + ".tmp"
         with open(tmp, "w") as f:
