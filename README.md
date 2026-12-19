@@ -11,16 +11,10 @@ flight numbers and aircraft types on that route. Live at https://flightspoke.kyl
   (CC0): about 600,000 airline callsigns with the airports each flies through. It's downloaded once a day into
   an SQLite index in the state dir.
 - **Flying lately:** that list also keeps routes airlines dropped years ago, so hubscope watches live traffic
-<<<<<<< Updated upstream
-  from [adsb.lol's API](https://api.adsb.lol) around the world's big airports (338
-  circles of 250 nm, one request every 30 s, so each circle is checked about
-  every 3 hours) and records which callsigns are flying and on which aircraft type.
-=======
   through [adsb.lol's daily history](https://github.com/adsblol/globe_history_2026) (ODbL): one release a day
   with every aircraft adsb.lol saw worldwide, about 3 GB, streamed straight through without saving it (about
   5 minutes a day), and records which callsigns flew and on which aircraft type. The last 14 days are read on
   first start, newest first.
->>>>>>> Stashed changes
   By default only flights seen in the last 14 days are shown; "All known routes" shows the rest, dashed. The
   aircraft types come from the same days, so a new install fills in over its first hour or so.
 - **Where they park:** aircraft in those days standing still on the ground near one of their route's airports
@@ -41,11 +35,7 @@ python3 hubscope/server.py --port 8809     # Python 3.10+, standard library only
 ```
 
 Then open http://localhost:8809. The first start downloads the routes (about 30 s). Data goes in
-<<<<<<< Updated upstream
-`hubscope/state/` (or `--state DIR`, or `$HUBSCOPE_STATE`). `HUBSCOPE_NO_SAMPLE=1` turns the adsb.lol sampling off.
-=======
 `hubscope/state/` (or `--state DIR`, or `$HUBSCOPE_STATE`). `HUBSCOPE_NO_SAMPLE=1` turns the adsb.lol reading off.
->>>>>>> Stashed changes
 
 On a server, `deploy/install-service.sh` installs the service and `hubscope-update.timer`, which pulls `scope` and
 `hubscope` every minute and restarts the site when either changed. Run it with sudo for a locked-down system service,

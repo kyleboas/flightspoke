@@ -1,18 +1,9 @@
-<<<<<<< Updated upstream
-"""Which aircraft types fly each callsign, learned by watching: the route data has no aircraft, so hubscope samples
-adsb.lol's API (https://api.adsb.lol, data under the ODbL) around the world's
-big airports, one 250 nm circle at a time, gently (one request every 30 s once the first sweep is done, so a full sweep
-takes about 3 hours), and counts the type each airline callsign is flying. A flight is
-counted once per 6 hours however many circles see it.
-Aircraft standing still on the ground go to parking.py, which works out the terminal and gate.
-=======
 """Which aircraft types fly each callsign, learned by watching: the route data has no aircraft, so hubscope reads
 adsb.lol's daily history (https://github.com/adsblol/globe_history_2026, ODbL 1.0): one release per day with the trace
 of every aircraft adsb.lol saw worldwide, about 3 GB. Each day is streamed straight through (coding has little disk
 or memory: nothing is saved but the counts) and every airline callsign is counted with the type flying it, once per
 6-hour block of the day. Aircraft standing still on the ground go to parking.py, which works out the terminal and gate.
 A day's counts are merged only once the whole day has been read, so a failed download is simply tried again.
->>>>>>> Stashed changes
 
 Kept in <state dir>/sightings.json.gz: {callsign: {type: [times counted, last seen]}}, days merged in sightings-days.json.
 Types not seen for 60 days are dropped, so a route's types follow the airline's fleet changes.
@@ -29,15 +20,9 @@ import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-<<<<<<< Updated upstream
-from scope.core import gc_nm
-
-URL = "https://api.adsb.lol/v2/point/{lat:.2f}/{lon:.2f}/250"
-=======
 SOURCE = "adsb.lol"
 RELEASES = "https://api.github.com/repos/adsblol/globe_history_{year}/releases?per_page=100"
 TAG = re.compile(r"^v(\d{4})\.(\d\d)\.(\d\d)-planes-readsb-prod-\d+$")
->>>>>>> Stashed changes
 UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/flightspoke)"}
 BACK_DAYS = 14                     # read every day this far back (the page's "flying lately" window)
 CHECK_S = 3600                     # look for a new day this often
