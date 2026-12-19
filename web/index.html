@@ -43,7 +43,7 @@
   button:hover { color:var(--fg); background:var(--alt); }
   #mode { display:flex; } #mode button.on { color:var(--fg); background:var(--alt); }
   .set { position:relative; }
-  #cog { font-size:16px; line-height:1; padding:5px 7px; }
+  #cog { font-size:22px; line-height:1; width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; }
   #setp { position:absolute; right:0; top:calc(100% + 4px); z-index:7; width:220px; padding:10px 12px; background:rgba(28,28,30,.98);
           border:1px solid var(--line); border-radius:6px; box-shadow:0 8px 24px #0008; color:var(--fg2); text-shadow:none; white-space:normal; }
   #setp[hidden] { display:none; }
@@ -123,7 +123,7 @@
       <button id="cog" title="Settings" aria-label="Settings" aria-expanded="false">⚙︎</button>
       <div id="setp" hidden>
         <label for="lw"><span>Line thickness</span><span class="n" id="lwv"></span></label>
-        <input id="lw" type="range" min="0.25" max="4" step="0.25">
+        <input id="lw" type="range" min="0.1" max="4" step="0.05">
         <button class="tb" id="lwreset">Reset</button>
       </div>
     </div>
@@ -148,7 +148,7 @@ let W = 0, H = 0, DPR = 1;
 let lines = null, index = [], hub = null, leg = null, airline = null, everything = false;
 let center = [38, -40];          // projection centre (lat, lon)
 let scale = 1, off = [0, 0];     // px per radian, pan offset in px
-let lineScale = +localStorage.getItem("lineScale") || 1;   // settings cog: thickness of the route lines
+let lineScale = +localStorage.getItem("lineScale") || 0.25;   // settings cog: thickness of the route lines
 let hover = null, dirty = true, legOld = false, legType = null;   // legType: aircraft type picked on the open leg
 
 // ---- azimuthal equidistant projection about `center`: every great circle through the centre is a straight line ----
@@ -279,22 +279,11 @@ function drawHub(o) {
 (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
 
 // ---- picking ----
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
-  const t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
-}
 function pick(x, y) {
   if (hub) {
-    const o = proj(center[0], center[1]); let best = null, bd = 9;
-    for (const s of visibleSpokes()) {          // a dot first, then the nearest line
+    let best = null, bd = 9;
+    for (const s of visibleSpokes()) {          // only the airport dots are clickable, not the lines
       const p = proj(s.lat, s.lon), d = Math.hypot(p[0] - x, p[1] - y) - 3;
-      if (d < bd) { bd = d; best = s; }
-    }
-    if (best) return {spoke: best};
-    bd = 7;
-    for (const s of visibleSpokes()) {
-      const p = proj(s.lat, s.lon), d = segDist(x, y, o[0], o[1], p[0], p[1]);
       if (d < bd) { bd = d; best = s; }
     }
     return best ? {spoke: best} : null;
@@ -471,7 +460,7 @@ $("sumbar").onclick = () => { if (small()) sheet(!document.body.classList.contai
 function paintLW() { $("lw").value = lineScale; $("lwv").textContent = lineScale + "×"; }
 function setLW(v) { lineScale = v; localStorage.setItem("lineScale", v); paintLW(); dirty = true; }
 $("lw").oninput = e => setLW(+e.target.value);
-$("lwreset").onclick = () => setLW(1);
+$("lwreset").onclick = () => setLW(0.25);
 $("cog").onclick = e => { e.stopPropagation(); const p = $("setp"); p.hidden = !p.hidden; $("cog").setAttribute("aria-expanded", !p.hidden); };
 document.addEventListener("pointerdown", e => { if (!$("setp").hidden && !e.target.closest(".set")) { $("setp").hidden = true; $("cog").setAttribute("aria-expanded", false); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("setp").hidden = true; });
