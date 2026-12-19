@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#000"/><g transform="translate(5 5) scale(.84375)">
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#4fb3ff" stroke-opacity=".28" stroke-width="1.5"/>
+  <g stroke="#4fb3ff" stroke-width="2.5" stroke-linecap="round">
+    <path d="M32 32 14 12M32 32 57 23M32 32 50 53M32 32 30 59M32 32 9 42"/>
+    <path d="M32 32 41.5 14" stroke-dasharray="0 0"/>
+  </g>
+  <g fill="#4fb3ff">
+    <circle cx="14" cy="12" r="3.2"/><circle cx="57" cy="23" r="3.2"/><circle cx="50" cy="53" r="3.2"/>
+    <circle cx="30" cy="59" r="3.2"/><circle cx="9" cy="42" r="3.2"/>
+  </g>
+  <!-- plane flying outward on one spoke, nose toward the top right -->
+  <g transform="translate(43.6 10.2) rotate(28) scale(.85)" fill="#f2f2f7">
+    <path d="M0 -6.5c.9 0 1.3 1 1.3 2.2v2.6l6.2 3.6v1.9l-6.2-1.9v3.4l2 1.6v1.5L0 8.5l-3.3 0.9v-1.5l2-1.6v-3.4l-6.2 1.9V2.9l6.2-3.6v-2.6c0-1.2.4-2.2 1.3-2.2z"/>
+  </g>
+  <circle cx="32" cy="32" r="8" fill="#ff9f0a" stroke="#000" stroke-width="3"/>
+</g></svg>

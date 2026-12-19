@@ -24,7 +24,9 @@ STATIC = {}
 R = S = P = AIRPORTS = None
 SITE = LINES = None
 EXPORT_EVERY_S = 6 * 3600
-TYPES = {".json": "application/json", ".html": "text/html; charset=utf-8"}
+TYPES = {".json": "application/json", ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
+# web/ files the page needs: served here and copied into the static site (export.WEB_FILES)
+WEB_FILES = ("index.html", "logo.svg", "icon.svg", "apple-touch-icon.png")
 
 
 def setup(scope_dir, state_dir):
@@ -53,6 +55,9 @@ def setup(scope_dir, state_dir):
     lines = open(LINES, "rb").read()
     for path, body, ctype in (("/", page, "text/html; charset=utf-8"), ("/lines.json", lines, "application/json")):
         STATIC[path] = (body, gzip.compress(body, 9), ctype)
+    for name in WEB_FILES[1:]:
+        body = open(os.path.join(HERE, "web", name), "rb").read()
+        STATIC["/" + name] = (body, gzip.compress(body, 9), TYPES[os.path.splitext(name)[1]])
 
 
 def publish():
@@ -70,18 +75,17 @@ def publish():
         try:
             built, version = (open(mark).read().split() + ["0", ""])[:2] if os.path.exists(mark) else ("0", "")
             if time.time() - float(built) >= EXPORT_EVERY_S or version != R.version:
-                export.export(R, S, P, os.path.join(HERE, "web"), LINES, SITE)
+                export.export(R, S, P, os.path.join(HERE, "web"), LINES, SITE, WEB_FILES)
                 with open(mark, "w") as f:
                     f.write(f"{time.time():.0f} {R.version}")
             else:
-                for src, name in ((os.path.join(HERE, "web", "index.html"), "index.html"), (LINES, "lines.json")):
+                for src, name in [(os.path.join(HERE, "web", n), n) for n in WEB_FILES] + [(LINES, "lines.json")]:
                     dst = os.path.join(SITE, name)
-                    if open(src, "rb").read() != open(dst, "rb").read():
+                    if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
                         with open(dst + ".tmp", "wb") as f:
                             f.write(open(src, "rb").read())
                         os.replace(dst + ".tmp", dst)
-            stamp = (os.path.getmtime(mark), os.path.getmtime(os.path.join(SITE, "index.html")),
-                     os.path.getmtime(os.path.join(SITE, "lines.json")))
+            stamp = (os.path.getmtime(mark),) + tuple(os.path.getmtime(os.path.join(SITE, n)) for n in WEB_FILES + ("lines.json",))
             if remote and os.environ.get("HUBSCOPE_PUSH", "1") != "0" and stamp != pushed:
                 export.push(SITE, os.path.join(os.path.dirname(SITE), "site.git"), remote)
                 pushed = stamp

@@ -1,4 +1,6 @@
-# hubscope
+<img src="web/icon.svg" width="72" alt="flightspoke logo">
+
+# flightspoke
 
 Pick an airport and see every airport its airlines fly to, as a hub with spokes. Click a spoke for the airlines,
 flight numbers and aircraft types on that route. Live at https://flightspoke.kyleboas.com.

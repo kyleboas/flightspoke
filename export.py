@@ -32,14 +32,15 @@ def dump(path, obj):
         json.dump(obj, f, separators=(",", ":"))
 
 
-def export(R, S, P, web_dir, lines_path, out_dir):
+def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
     """write the whole site into out_dir (built beside it, then swapped in)"""
     t0 = time.time()
     tmp = out_dir + ".new"
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(os.path.join(tmp, "data", "a"))
     os.makedirs(os.path.join(tmp, "data", "l"))
-    shutil.copy(os.path.join(web_dir, "index.html"), os.path.join(tmp, "index.html"))
+    for name in web_files:
+        shutil.copy(os.path.join(web_dir, name), os.path.join(tmp, name))
     shutil.copy(lines_path, os.path.join(tmp, "lines.json"))
     with open(os.path.join(tmp, "_headers"), "w") as f:
         f.write("/data/*\n  Cache-Control: public, max-age=900\n/lines.json\n  Cache-Control: public, max-age=86400\n"
