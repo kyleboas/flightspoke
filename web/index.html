@@ -53,9 +53,13 @@
   #setp label .n { font-size:12px; }
   #setp input[type=range] { width:100%; margin:6px 0 2px; accent-color:var(--acc); }
   #setp .tb { margin-top:6px; font-size:12px; }
-  .filt { display:flex; gap:6px; padding:8px 10px 0; }
-  .filt select { flex:1; min-width:0; background:var(--alt); color:var(--fg2); border:1px solid var(--line); border-radius:4px; font:12px var(--sans); padding:4px 6px; }
-  .filt select.on { color:var(--fg); border-color:var(--acc); }
+  /* Airlines | Aircraft: one list at a time; tap a row to filter the map by it */
+  .tabs { display:flex; gap:2px; margin-top:8px; padding:10px 10px 4px; border-top:1px solid var(--line); }
+  .tabs button { font:600 12px/1.4 var(--sans); color:var(--dim); padding:3px 8px; }
+  .tabs button.on { color:var(--fg); background:var(--alt); }
+  .fchips { display:flex; flex-wrap:wrap; gap:4px; padding:4px 10px 2px; }
+  .fchips button { font:12px var(--mono); color:var(--bg); background:var(--fg2); border-radius:3px; padding:1px 6px; }
+  .fchips button:hover { background:var(--fg); color:var(--bg); }
   #side { grid-column:2; grid-row:1; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--bg); }
   #sumbar { display:flex; align-items:center; gap:8px; padding:9px 10px; border-bottom:1px solid var(--line); color:var(--fg2);
             white-space:nowrap; overflow:hidden; cursor:default; flex-shrink:0; }
@@ -465,7 +469,7 @@ async function loadHubFlights(id) {
   typeNames = d.types || {};
   if (!leg) showHub(); dirty = true;
 }
-let typeNames = {};
+let typeNames = {}, listTab = "al";
 function setFilter(al, ty) { airline = al; legType = ty; dirty = true; showHub(); if (leg) showLeg(true); }
 
 const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
@@ -514,7 +518,7 @@ function showHub() {
   }
   const h = hub.hub, sp = hub.spokes;
   const flights = sp.reduce((n, s) => n + s.out, 0);
-  $("sum").innerHTML = `<b>${esc(h.id)}</b> ${esc(h.city || h.name)} <span class="dim">· ${plural(visibleSpokes().length, "destination")}${airline ? " · " + esc(airline) : ""}${legType ? " · " + esc(legType) : ""}</span>`;
+  $("sum").innerHTML = `<b>${esc(h.id)}</b> ${esc(h.city || h.name)} <span class="dim">· ${plural(visibleSpokes().length, "destination")}${airline ? " · " + esc((hub.airlines.find(x => x[0] === airline) || [])[2] || airline) : ""}${legType ? " · " + esc(legType) : ""}</span>`;
   // aircraft types at this hub (for the airline picked, if any): type -> destinations
   const tys = new Map();
   if (hubFlights) for (const s of sp) for (const t of new Set(spokeFlights(s.id, airline, null).flatMap(f => f.types))) tys.set(t, (tys.get(t) || 0) + 1);
@@ -526,22 +530,18 @@ function showHub() {
       <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
       <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
         "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
-    <div class="filt">
-      <select id="fal" class="${airline ? "on" : ""}" title="Show one airline"><option value="">All airlines</option>${hub.airlines.map(a => `<option value="${esc(a[0])}"${airline === a[0] ? " selected" : ""}>${esc(a[1] || a[0])}</option>`).join("")}</select>
-      <select id="fty" class="${legType ? "on" : ""}" title="Show one aircraft type"><option value="">All aircraft</option>${tlist.map(([t]) => `<option value="${esc(t)}"${legType === t ? " selected" : ""}>${esc(t)}${typeNames[t] ? " · " + esc(typeName(typeNames[t])) : ""}</option>`).join("")}</select>
-    </div>
-    <h4>Airlines${airline ? ` · <a href="#" id="allal">show all</a>` : ""}</h4>
-    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`}
-    ${tlist.length ? `<h4>Aircraft${legType ? ` · <a href="#" id="allty">show all</a>` : ""}</h4>` + tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") : ""}
+    <div class="tabs"><button data-tab="al" class="${listTab === "al" ? "on" : ""}">Airlines</button><button data-tab="ty" class="${listTab === "ty" ? "on" : ""}">Aircraft</button></div>
+    ${airline || legType ? `<div class="fchips">${airline ? `<button id="xal" title="Show all airlines">${esc((hub.airlines.find(a => a[0] === airline) || [])[2] || airline)} ✕</button>` : ""}${legType ? `<button id="xty" title="Show all aircraft">${esc(legType)} ✕</button>` : ""}</div>` : ""}
+    ${listTab === "al" ? hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`
+    : tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") || `<div class="pad dim">${hubFlights ? "No aircraft types seen." : "Loading…"}</div>`}
     <h4>Destinations</h4>
     ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><b>${esc(s.id)}</b> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}` + FOOT;
   el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => setFilter(airline === r.dataset.al ? null : r.dataset.al, legType));
   el.querySelectorAll("[data-ty]").forEach(r => r.onclick = () => setFilter(airline, legType === r.dataset.ty ? null : r.dataset.ty));
-  $("fal").onchange = e => setFilter(e.target.value || null, legType);
-  $("fty").onchange = e => setFilter(airline, e.target.value || null);
-  const allty = $("allty"); if (allty) allty.onclick = e => { e.preventDefault(); setFilter(airline, null); };
+  el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { listTab = b.dataset.tab; showHub(); });
+  const xal = $("xal"); if (xal) xal.onclick = () => setFilter(null, legType);
+  const xty = $("xty"); if (xty) xty.onclick = () => setFilter(airline, null);
   el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
-  const all = $("allal"); if (all) all.onclick = e => { e.preventDefault(); setFilter(null, legType); };
 }
 
 function showLeg(keepScroll) {
