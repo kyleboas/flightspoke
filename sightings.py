@@ -1,7 +1,8 @@
 """Which aircraft types fly each callsign, learned by watching: the route data has no aircraft, so hubscope samples
-adsb.fi's open data API (https://github.com/adsbfi/opendata, free for personal, non-commercial use) around the world's big airports, one 250 nm circle at a time, gently
-(one request every 10 s once the first sweep is done; adsb.fi allows one a second), and counts the type each
-airline callsign is flying. A flight is counted once per 6 hours however many circles see it.
+adsb.fi's open data API (https://github.com/adsbfi/opendata, free for personal, non-commercial use) around the world's
+big airports, one 250 nm circle at a time, gently (one request every 30 s once the first sweep is done, so a full sweep
+takes about 3 hours; adsb.fi allows one a second), and counts the type each airline callsign is flying. A flight is
+counted once per 6 hours however many circles see it.
 Aircraft standing still on the ground go to parking.py, which works out the terminal and gate.
 
 Kept in <state dir>/sightings.json.gz: {callsign: {type: [times counted, last seen]}}. Types not seen for 60 days
@@ -19,7 +20,7 @@ from scope.core import gc_nm
 
 URL = "https://opendata.adsb.fi/api/v2/lat/{lat:.2f}/lon/{lon:.2f}/dist/250"
 UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/flightspoke)"}
-FIRST_S, EVERY_S = 2, 10           # between requests: the first sweep, then steady
+FIRST_S, EVERY_S = 2, 30           # between requests: the first sweep, then steady
 SPACING_NM = 330                   # circle centres at least this far apart (circles are 250 nm)
 RECOUNT_S = 6 * 3600
 KEEP_S = 60 * 86400
@@ -128,7 +129,11 @@ class Sightings:
         if first:
             print(f"hubscope: first sweep of {len(self.circles)} circles", flush=True)
         while True:
-            for lat, lon in self.circles:
+            # Start where the clock says the sweep is, not at the first circle: a sweep takes ~3 h and every deploy
+            # restarts the service, so always starting at circle 0 would leave the later circles rarely sampled.
+            n = len(self.circles)
+            at = 0 if first else int(time.time() // EVERY_S) % n
+            for lat, lon in self.circles[at:] + self.circles[:at]:
                 try:
                     self.poll(lat, lon)
                     self.polls += 1

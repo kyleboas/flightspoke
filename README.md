@@ -12,7 +12,8 @@ flight numbers and aircraft types on that route. Live at https://flightspoke.kyl
   an SQLite index in the state dir.
 - **Flying lately:** that list also keeps routes airlines dropped years ago, so hubscope watches live traffic
   from [adsb.fi's open data API](https://github.com/adsbfi/opendata) around the world's big airports (338
-  circles of 250 nm, one request every 10 s) and records which callsigns are flying and on which aircraft type.
+  circles of 250 nm, one request every 30 s, so each circle is checked about
+  every 3 hours) and records which callsigns are flying and on which aircraft type.
   By default only flights seen in the last 14 days are shown; "All known routes" shows the rest, dashed. The
   aircraft types come from the same sightings, so a new install needs a day or two before they fill in.
 - **Where they park:** aircraft in those samples standing still on the ground near one of their route's airports
