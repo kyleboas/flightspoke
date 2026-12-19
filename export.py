@@ -44,6 +44,7 @@ def export(R, S, P, web_dir, lines_path, out_dir):
     with open(os.path.join(tmp, "_headers"), "w") as f:
         f.write("/data/*\n  Cache-Control: public, max-age=900\n/lines.json\n  Cache-Control: public, max-age=86400\n"
                 "/\n  Cache-Control: no-cache\n")
+    write_worker_config(tmp)
 
     R._index = (0, None)                      # count "flying lately" afresh
     idx = R.index()
@@ -102,6 +103,21 @@ def export(R, S, P, web_dir, lines_path, out_dir):
     shutil.rmtree(old, ignore_errors=True)
     print(f"hubscope: exported {n} airports to {out_dir} in {time.time() - t0:.0f} s", flush=True)
     return n
+
+
+WRANGLER = """{
+  // Cloudflare Workers Builds deploys this branch (`npx wrangler deploy`): static files only, no Worker code
+  "name": "flightspoke",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "." }
+}
+"""
+
+
+def write_worker_config(site_dir):
+    with open(os.path.join(site_dir, "wrangler.jsonc"), "w") as f:
+        f.write(WRANGLER)
 
 
 def push(site_dir, git_dir, remote, branch="site"):
