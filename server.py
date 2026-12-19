@@ -26,6 +26,7 @@ SITE = LINES = None
 EXPORT_EVERY_S = 6 * 3600
 TYPES = {".json": "application/json", ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
 # web/ files the page needs: served here and copied into the static site (export.WEB_FILES)
+HEAVY = threading.Lock()           # one memory-hungry job at a time: an export or reading a day of adsb.lol
 WEB_FILES = ("index.html", "logo.svg", "icon.svg", "apple-touch-icon.png")
 
 
@@ -47,6 +48,7 @@ def setup(scope_dir, state_dir):
     holder = {}
     P = parking.Parking(AIRPORTS, state_dir)
     S = sightings.Sightings(AIRPORTS, state_dir, known=lambda cs: holder["r"].known(cs) if "r" in holder and holder["r"].loaded else {},
+                            ready=lambda: "r" in holder and holder["r"].loaded, heavy=HEAVY,
                             parking=P)
     R = holder["r"] = routes.Routes(AIRPORTS, S, state_dir)
     page = open(os.path.join(HERE, "web", "index.html"), "rb").read()
@@ -68,14 +70,18 @@ def publish():
     mark = os.path.join(SITE, ".built")
     remote = subprocess.run(["git", "-C", HERE, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
     pushed = None
+    started = time.time()
     while True:
         time.sleep(60)
         if not R.loaded:
             continue
+        if not S.days and os.environ.get("HUBSCOPE_NO_SAMPLE") != "1" and time.time() - started < 7200:
+            continue                     # a fresh start: wait for the first day of adsb.lol, don't publish empty counts
         try:
             built, version = (open(mark).read().split() + ["0", ""])[:2] if os.path.exists(mark) else ("0", "")
             if time.time() - float(built) >= EXPORT_EVERY_S or version != R.version:
-                export.export(R, S, P, os.path.join(HERE, "web"), LINES, SITE, WEB_FILES)
+                with HEAVY:                  # not while sightings reads a day: the service has 400 MB
+                    export.export(R, S, P, os.path.join(HERE, "web"), LINES, SITE, WEB_FILES)
                 with open(mark, "w") as f:
                     f.write(f"{time.time():.0f} {R.version}")
             else:

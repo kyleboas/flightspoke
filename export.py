@@ -70,9 +70,9 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
             for t, _ in tl:
                 if t not in types:
                     types[t] = S.type_name(t)
-                    c = S.type_class(t)
-                    if c:
-                        cls[t] = c
+                    k = S.type_class(t)          # not c: that's the database connection
+                    if k:
+                        cls[t] = k
             here, there = P.at(cs, ident), P.at(cs, b)
             for term, _, _ in here:
                 if term:

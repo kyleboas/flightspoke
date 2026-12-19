@@ -1,4 +1,4 @@
-"""Where each flight parks: sightings.py hands over aircraft standing still on the ground, and this matches the spot to
+"""Where each flight parks: sightings.py hands over aircraft standing still (from adsb.lol's daily history) on the ground, and this matches the spot to
 the airport's terminals, gates and stands from OpenStreetMap (aeroway=terminal / gate / parking_position, fetched
 from the Overpass API once per airport, then every 60 days, gently: one airport every 20 s).
 
@@ -213,10 +213,10 @@ class Parking:
             if spot and (spot[0] or spot[1]):
                 with self.lock:
                     v = self.data.setdefault(cs, {}).setdefault(ident, {}).setdefault("|".join(spot), [0, 0])
-                    if now - v[1] >= RECOUNT_S:
+                    if abs(now - v[1]) >= RECOUNT_S:     # days can be read out of order
                         v[0] += 1
                         self.spots += 1
-                    v[1] = now
+                    v[1] = max(v[1], now)
             return
 
     # ---- for the page ----
