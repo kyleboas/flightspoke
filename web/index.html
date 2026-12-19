@@ -162,7 +162,7 @@ let W = 0, H = 0, DPR = 1;
 
 // ---- state ----
 let lines = null, index = [], hub = null, leg = null, airline = null, everything = false;
-let center = [38, -40];          // projection centre (lat, lon)
+let center = [40, -50];          // projection centre (lat, lon)
 let scale = 1, off = [0, 0];     // px per radian, pan offset in px
 let lineScale = +localStorage.getItem("lineScale") || 0.25;   // settings cog: thickness of the route lines
 let hover = null, dirty = true, legOld = false, legType = null;   // legType: aircraft type filter (hub list, map and the open leg)
@@ -708,7 +708,7 @@ $("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElem
 
 // ---- start ----
 new ResizeObserver(resize).observe(wrap); resize();
-scale = fitScale(5400);
+scale = fitScale(2600);       // first view: North America to Europe
 fetch("lines.json").then(r => r.json()).then(l => { lines = l; dirty = true; });
 getJSON("data/airports.json").then(d => {
   index = d.airports; built = d.built; RECENT_S = d.recent_s || RECENT_S;
