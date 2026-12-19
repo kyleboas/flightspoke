@@ -42,6 +42,15 @@
   button { background:none; border:0; color:var(--dim); font:500 13px var(--sans); padding:5px 7px; border-radius:4px; cursor:pointer; }
   button:hover { color:var(--fg); background:var(--alt); }
   #mode { display:flex; } #mode button.on { color:var(--fg); background:var(--alt); }
+  .set { position:relative; }
+  #cog { font-size:16px; line-height:1; padding:5px 7px; }
+  #setp { position:absolute; right:0; top:calc(100% + 4px); z-index:7; width:220px; padding:10px 12px; background:rgba(28,28,30,.98);
+          border:1px solid var(--line); border-radius:6px; box-shadow:0 8px 24px #0008; color:var(--fg2); text-shadow:none; white-space:normal; }
+  #setp[hidden] { display:none; }
+  #setp label { display:flex; justify-content:space-between; font-size:12px; }
+  #setp label .n { font-size:12px; }
+  #setp input[type=range] { width:100%; margin:6px 0 2px; accent-color:var(--acc); }
+  #setp .tb { margin-top:6px; font-size:12px; }
   #side { grid-column:2; grid-row:1; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--bg); }
   #sumbar { display:flex; align-items:center; gap:8px; padding:9px 10px; border-bottom:1px solid var(--line); color:var(--fg2);
             white-space:nowrap; overflow:hidden; cursor:default; flex-shrink:0; }
@@ -110,6 +119,14 @@
     </div>
     <span class="sp"></span>
     <div id="mode"><button data-all="0" title="Routes with flights seen in the last 14 days">Lately</button><button data-all="1" title="Every route in the list, some long gone">All</button></div>
+    <div class="set">
+      <button id="cog" title="Settings" aria-label="Settings" aria-expanded="false">⚙︎</button>
+      <div id="setp" hidden>
+        <label for="lw"><span>Line thickness</span><span class="n" id="lwv"></span></label>
+        <input id="lw" type="range" min="0.25" max="4" step="0.25">
+        <button class="tb" id="lwreset">Reset</button>
+      </div>
+    </div>
   </header>
 </div>
 <div id="side">
@@ -131,6 +148,7 @@ let W = 0, H = 0, DPR = 1;
 let lines = null, index = [], hub = null, leg = null, airline = null, everything = false;
 let center = [38, -40];          // projection centre (lat, lon)
 let scale = 1, off = [0, 0];     // px per radian, pan offset in px
+let lineScale = +localStorage.getItem("lineScale") || 1;   // settings cog: thickness of the route lines
 let hover = null, dirty = true, legOld = false, legType = null;   // legType: aircraft type picked on the open leg
 
 // ---- azimuthal equidistant projection about `center`: every great circle through the centre is a straight line ----
@@ -229,14 +247,14 @@ function drawHub(o) {
       if ((isSel || isHov) !== (pass === 1)) continue;
       const p = proj(s.lat, s.lon), n = spokeCount(s);
       ctx.strokeStyle = isSel ? "#ffffff" : isHov ? "#8fd0ff" : s.seen ? `rgba(79,179,255,${0.35 + 0.5 * n / max})` : "rgba(150,150,150,.35)";
-      ctx.lineWidth = isSel || isHov ? 2.5 : 0.8 + 2.2 * Math.sqrt(n / max);
+      ctx.lineWidth = (isSel || isHov ? 2.5 : 0.8 + 2.2 * Math.sqrt(n / max)) * lineScale;
       ctx.setLineDash(s.seen || isSel || isHov ? [] : [4, 4]);
       ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
     }
   }
   if (leg && !sp.some(s => s.id === sel)) {     // the open line isn't flown lately: draw it anyway
     const p = proj(leg.b.lat, leg.b.lon);
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * lineScale; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill();
     ctx.font = "600 " + "11px ui-monospace, Menlo, monospace"; ctx.fillText(leg.b.id, p[0] + 5, p[1] - 5);
@@ -449,6 +467,15 @@ function sheet(open) {
   off[1] += want - sheetShift; sheetShift = want; dirty = true;
 }
 $("sumbar").onclick = () => { if (small()) sheet(!document.body.classList.contains("open")); };
+// ---- settings cog ----
+function paintLW() { $("lw").value = lineScale; $("lwv").textContent = lineScale + "×"; }
+function setLW(v) { lineScale = v; localStorage.setItem("lineScale", v); paintLW(); dirty = true; }
+$("lw").oninput = e => setLW(+e.target.value);
+$("lwreset").onclick = () => setLW(1);
+$("cog").onclick = e => { e.stopPropagation(); const p = $("setp"); p.hidden = !p.hidden; $("cog").setAttribute("aria-expanded", !p.hidden); };
+document.addEventListener("pointerdown", e => { if (!$("setp").hidden && !e.target.closest(".set")) { $("setp").hidden = true; $("cog").setAttribute("aria-expanded", false); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("setp").hidden = true; });
+paintLW();
 $("mode").querySelectorAll("button").forEach(b => b.onclick = () => { everything = b.dataset.all === "1"; route(); paintMode(); });
 function paintMode() {
   $("mode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.all === "1") === everything));
