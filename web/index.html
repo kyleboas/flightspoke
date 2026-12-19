@@ -26,9 +26,9 @@
            text-shadow:0 0 3px #000, 0 0 6px #000; }
   header > * { pointer-events:auto; }
   .srch { position:relative; flex:0 1 260px; min-width:0; }
-  #q { width:100%; background:rgba(28,28,30,.94); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:16px var(--mono); padding:7px 10px;
-        -webkit-appearance:none; appearance:none; text-shadow:none; box-shadow:0 2px 10px #0008; }
-  #q:focus { outline:none; border-color:#5a5a5e; background:rgba(28,28,30,.98); } #q::placeholder { color:var(--dim); font-family:var(--sans); }
+  #q { width:100%; background:none; color:var(--fg); border:0; border-radius:4px; font:16px var(--mono); padding:5px 6px;
+        -webkit-appearance:none; appearance:none; }
+  #q:focus { outline:none; background:var(--alt); } #q::placeholder { color:var(--dim); font-family:var(--sans); }
   #q::-webkit-search-cancel-button { display:none; }
   #results { position:absolute; left:0; top:calc(100% + 4px); z-index:5; width:min(360px, calc(100vw - 16px)); max-height:60vh; overflow:auto;
              background:rgba(28,28,30,.98); border-radius:6px; box-shadow:0 8px 24px #0008; text-shadow:none; }
@@ -53,6 +53,9 @@
   #setp label .n { font-size:12px; }
   #setp input[type=range] { width:100%; margin:6px 0 2px; accent-color:var(--acc); }
   #setp .tb { margin-top:6px; font-size:12px; }
+  .filt { display:flex; gap:6px; padding:8px 10px 0; }
+  .filt select { flex:1; min-width:0; background:var(--alt); color:var(--fg2); border:1px solid var(--line); border-radius:4px; font:12px var(--sans); padding:4px 6px; }
+  .filt select.on { color:var(--fg); border-color:var(--acc); }
   #side { grid-column:2; grid-row:1; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--bg); }
   #sumbar { display:flex; align-items:center; gap:8px; padding:9px 10px; border-bottom:1px solid var(--line); color:var(--fg2);
             white-space:nowrap; overflow:hidden; cursor:default; flex-shrink:0; }
@@ -151,7 +154,8 @@ let lines = null, index = [], hub = null, leg = null, airline = null, everything
 let center = [38, -40];          // projection centre (lat, lon)
 let scale = 1, off = [0, 0];     // px per radian, pan offset in px
 let lineScale = +localStorage.getItem("lineScale") || 0.25;   // settings cog: thickness of the route lines
-let hover = null, dirty = true, legOld = false, legType = null;   // legType: aircraft type picked on the open leg
+let hover = null, dirty = true, legOld = false, legType = null;   // legType: aircraft type filter (hub list, map and the open leg)
+let hubFlights = null;           // spoke id -> [{airline, types, seen}] from data/l/<hub>.json, for the type filter
 
 // ---- azimuthal equidistant projection about `center`: every great circle through the centre is a straight line ----
 function proj(lat, lon) {
@@ -190,9 +194,21 @@ function polyline(arr, maxJump) {
 }
 function visibleSpokes() {
   if (!hub) return [];
+  if (legType) return hub.spokes.filter(s => spokeCount(s) > 0);
   return hub.spokes.filter(s => !airline || s.airlines.some(a => a[0] === airline));
 }
+// flights on a spoke that match the filters (airline and/or aircraft type)
+function spokeFlights(id, al, ty) {
+  const cut = Date.now() / 1000 - RECENT_S;
+  return ((hubFlights && hubFlights.get(id)) || []).filter(f => (everything || f.seen >= cut) && (!al || f.airline === al) && (!ty || f.types.includes(ty)));
+}
+let countKey = "", counts = new Map();
 function spokeCount(s) {
+  if (legType) {
+    const k = [hub.hub.id, everything, airline, legType, !!hubFlights].join("|");
+    if (k !== countKey) { countKey = k; counts = new Map(hub.spokes.map(x => [x.id, spokeFlights(x.id, airline, legType).length])); }
+    return counts.get(s.id) || 0;
+  }
   if (!airline) return s.out + s.in;
   const a = s.airlines.find(a => a[0] === airline); return a ? a[2] : 0;
 }
@@ -425,14 +441,15 @@ async function route() {
     const fresh = !hub || hub.hub.id !== h.hub.id;
     hub = h;
     if (fresh) {
-      airline = null; center = [h.hub.lat, h.hub.lon]; off = [0, 0];
+      hubFlights = null; loadHubFlights(h.hub.id);
+      airline = null; legType = null; center = [h.hub.lat, h.hub.lon]; off = [0, 0];
       const far = h.spokes.map(s => s.nm).sort((x, y) => x - y);
       scale = fitScale(Math.max(400, far[Math.floor(far.length * 0.9)] || far[far.length - 1] || 1500));
       if (small()) { off[1] = -20; sheetShift = 0; sheet(document.body.classList.contains("open")); }   // the sheet's bar covers the bottom
     }
     showHub();
   }
-  if (!leg || leg.b.id !== b) { legOld = false; legType = null; }
+  if (!leg || leg.b.id !== b) legOld = false;
   leg = null;
   if (b) {
     const l = await loadLeg(a, b);
@@ -441,6 +458,15 @@ async function route() {
   showLeg(); dirty = true;
 }
 addEventListener("hashchange", route);
+async function loadHubFlights(id) {
+  let d; try { d = await getJSON(`data/l/${encodeURIComponent(id)}.json`); } catch { return; }
+  if (!hub || hub.hub.id !== id) return;
+  hubFlights = new Map(Object.entries(d.legs).map(([b, l]) => [b, l.flights.map(f => ({airline: f[2], seen: f[5], types: f[6].map(t => t[0])}))]));
+  typeNames = d.types || {};
+  if (!leg) showHub(); dirty = true;
+}
+let typeNames = {};
+function setFilter(al, ty) { airline = al; legType = ty; dirty = true; showHub(); if (leg) showLeg(true); }
 
 const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
   aircraft: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> · airports: OurAirports ·
@@ -488,19 +514,34 @@ function showHub() {
   }
   const h = hub.hub, sp = hub.spokes;
   const flights = sp.reduce((n, s) => n + s.out, 0);
-  $("sum").innerHTML = `<b>${esc(h.id)}</b> ${esc(h.city || h.name)} <span class="dim">· ${plural(sp.length, "destination")}${airline ? " · " + esc(airline) : ""}</span>`;
+  $("sum").innerHTML = `<b>${esc(h.id)}</b> ${esc(h.city || h.name)} <span class="dim">· ${plural(visibleSpokes().length, "destination")}${airline ? " · " + esc(airline) : ""}${legType ? " · " + esc(legType) : ""}</span>`;
+  // aircraft types at this hub (for the airline picked, if any): type -> destinations
+  const tys = new Map();
+  if (hubFlights) for (const s of sp) for (const t of new Set(spokeFlights(s.id, airline, null).flatMap(f => f.types))) tys.set(t, (tys.get(t) || 0) + 1);
+  const tlist = [...tys.entries()].sort((x, y) => y[1] - x[1]);
+  if (legType && !tys.has(legType)) tlist.push([legType, 0]);
+  const alDest = code => sp.filter(s => legType ? spokeFlights(s.id, code, legType).length : s.airlines.some(x => x[0] === code)).length;
   el.innerHTML = `<div class="pad"><div class="big">${esc(h.id)} <span class="dim" style="font-weight:normal">${esc(h.iata)}</span></div>
       <div>${esc(h.name)}</div><div class="dim">${esc([h.city, h.country].filter(Boolean).join(", "))}</div>
       <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
       <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
         "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
+    <div class="filt">
+      <select id="fal" class="${airline ? "on" : ""}" title="Show one airline"><option value="">All airlines</option>${hub.airlines.map(a => `<option value="${esc(a[0])}"${airline === a[0] ? " selected" : ""}>${esc(a[1] || a[0])}</option>`).join("")}</select>
+      <select id="fty" class="${legType ? "on" : ""}" title="Show one aircraft type"><option value="">All aircraft</option>${tlist.map(([t]) => `<option value="${esc(t)}"${legType === t ? " selected" : ""}>${esc(t)}${typeNames[t] ? " · " + esc(typeName(typeNames[t])) : ""}</option>`).join("")}</select>
+    </div>
     <h4>Airlines${airline ? ` · <a href="#" id="allal">show all</a>` : ""}</h4>
-    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${sp.filter(s => s.airlines.some(x => x[0] === a[0])).length}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`}
+    ${hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`}
+    ${tlist.length ? `<h4>Aircraft${legType ? ` · <a href="#" id="allty">show all</a>` : ""}</h4>` + tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") : ""}
     <h4>Destinations</h4>
     ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><b>${esc(s.id)}</b> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}` + FOOT;
-  el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => { airline = airline === r.dataset.al ? null : r.dataset.al; showHub(); dirty = true; });
+  el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => setFilter(airline === r.dataset.al ? null : r.dataset.al, legType));
+  el.querySelectorAll("[data-ty]").forEach(r => r.onclick = () => setFilter(airline, legType === r.dataset.ty ? null : r.dataset.ty));
+  $("fal").onchange = e => setFilter(e.target.value || null, legType);
+  $("fty").onchange = e => setFilter(airline, e.target.value || null);
+  const allty = $("allty"); if (allty) allty.onclick = e => { e.preventDefault(); setFilter(airline, null); };
   el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
-  const all = $("allal"); if (all) all.onclick = e => { e.preventDefault(); airline = null; showHub(); dirty = true; };
+  const all = $("allal"); if (all) all.onclick = e => { e.preventDefault(); setFilter(null, legType); };
 }
 
 function showLeg(keepScroll) {
@@ -514,7 +555,7 @@ function showLeg(keepScroll) {
   const shown = showOld ? all : all.filter(lately);
   const types = {}; for (const f of shown) for (const [t, n, name] of f.types) types[t] = [(types[t] || [0])[0] + n, name];
   const tlist = Object.entries(types).sort((x, y) => y[1][0] - x[1][0]);
-  if (legType && !types[legType]) legType = null;
+  if (legType && !types[legType]) tlist.push([legType, [0, ""]]);
   const fl = legType ? shown.filter(f => f.types.some(t => t[0] === legType)) : shown;
   const out = fl.filter(f => f.dir === "out").length;
   const parks = [0, 1].map(end => tally(fl.flatMap(f => f.park[end]))[0].slice(0, 4));     // terminals at each end
@@ -544,7 +585,7 @@ function showLeg(keepScroll) {
     (old.length && !showOld ? `<div style="margin-top:8px"><a href="#" class="lk" id="showold">${plural(old.length, "more flight number")} not seen lately</a></div>` : "") +
     (showOld && old.length ? `<div class="dim" style="margin-top:8px">Dimmed: in the route list but not seen flying in the last 14 days. Some are long gone.</div>` : "");
   if (!keepScroll) box.scrollTop = 0;
-  box.querySelectorAll("[data-ty]").forEach(c => c.onclick = () => { legType = legType === c.dataset.ty ? null : c.dataset.ty; showLeg(true); });
+  box.querySelectorAll("[data-ty]").forEach(c => c.onclick = () => setFilter(airline, legType === c.dataset.ty ? null : c.dataset.ty));
   $("close").onclick = () => go(a.id);
   $("mkhub").onclick = () => go(b.id);
   const so = $("showold"); if (so) so.onclick = e => { e.preventDefault(); legOld = true; showLeg(); };
