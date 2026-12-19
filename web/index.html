@@ -419,12 +419,26 @@ async function loadLeg(x, y) {
   Object.assign(typeCls, d.cls || {});
   const flights = l.flights.map(([cs, flight, airline, out, route, seen, types, park]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
     dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""]), park: park || [[], []]}));
-  return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights};
+  // each airline's usual terminals at both ends, for flights not seen parked themselves
+  let pb = {}; try { pb = (await getJSON(`data/a/${encodeURIComponent(b)}.json`)).parking || {}; } catch {}
+  return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights, usual: [usualTerms(h.parking || {}), usualTerms(pb)]};
+}
+// OpenStreetMap names have the odd typo ("Terminl 8")
+const termName = t => t.replace(/\bTermin(?:l|a)\b/gi, "Terminal").replace(/\bTerminal(\d)/g, "Terminal $1");
+// parking by airline ({code: [[terminal, times]]}) -> {code: ["Terminal 5", ...]}, the main one first and others only if common
+function usualTerms(parking) {
+  const out = {};
+  for (const [code, rows] of Object.entries(parking)) {
+    const m = new Map(); for (const [t, n] of rows) { const k = termName(t); m.set(k, (m.get(k) || 0) + n); }
+    const top = [...m.entries()].sort((x, y) => y[1] - x[1]);
+    if (top.length) out[code] = top.filter(([, n], i) => i === 0 || n >= top[0][1] * 0.3).slice(0, 2).map(x => x[0]);
+  }
+  return out;
 }
 // where a flight parks: [[terminal, "gate F12" / "stand 301" / "", times], ...] -> "Terminal 3 · gates F12, F14"
 function tally(rows) {
   const t = new Map(), g = new Map();
-  for (const [term, gate, n] of rows) { if (term) t.set(term, (t.get(term) || 0) + n); if (gate) g.set(gate, (g.get(gate) || 0) + n); }
+  for (let [term, gate, n] of rows) { term = term && termName(term); if (term) t.set(term, (t.get(term) || 0) + n); if (gate) g.set(gate, (g.get(gate) || 0) + n); }
   const top = m => [...m.entries()].sort((x, y) => y[1] - x[1]);
   return [top(t), top(g)];
 }
@@ -630,10 +644,15 @@ function showLeg(keepScroll) {
   if (legType && !types[legType]) tlist.push([legType, [0, ""]]);
   const fl = legType ? shown.filter(f => f.types.some(t => t[0] === legType)) : shown;
   const out = fl.filter(f => f.dir === "out").length;
-  const parks = [0, 1].map(end => tally(fl.flatMap(f => f.park[end]))[0].slice(0, 4));     // terminals at each end
+  const usual = (end, code) => (leg.usual[end] || {})[code] || [];
+  const parks = [0, 1].map(end => {     // terminals at each end: where these flights parked, else their airlines' usual ones
+    const seen = tally(fl.flatMap(f => f.park[end]))[0].slice(0, 4);
+    return seen.length ? seen : [...new Set(fl.flatMap(f => usual(end, f.airline)))].slice(0, 4).map(t => [t]);
+  });
   const parkLine = (id, ts) => ts.length ? `<div><span class="dim">Parks at ${esc(id)}:</span> ${ts.map(([t]) => esc(t)).join(", ")}</div>` : "";
-  const flPark = f => [[a.id, f.park[0]], [b.id, f.park[1]]].filter(([, r]) => r.length)
-    .map(([id, r]) => `<div class="sub">At ${esc(id)}: <span style="color:var(--fg2)">${esc(parkText(r))}</span></div>`).join("");
+  const flPark = f => [[a.id, f.park[0], 0], [b.id, f.park[1], 1]].map(([id, r, end]) =>
+      r.length ? `<div class="sub">At ${esc(id)}: <span style="color:var(--fg2)">${esc(parkText(r))}</span></div>`
+      : usual(end, f.airline).length ? `<div class="sub" title="Where ${esc(f.name)} usually parks at ${esc(id)}; this flight hasn't been seen parked">At ${esc(id)}: usually <span style="color:var(--fg2)">${esc(usual(end, f.airline).join(" or "))}</span></div>` : "").join("");
   const flRow = f => {
     const extra = [f.flight && f.cs !== f.flight ? `<span class="m">${esc(f.cs)}</span>` : "",
                    f.route.length > 2 ? f.route.map(esc).join(" – ") : ""].filter(Boolean).join(" · ");
