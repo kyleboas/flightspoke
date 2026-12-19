@@ -61,6 +61,8 @@
   #lq { flex:1; min-width:0; margin-left:6px; background:none; color:var(--fg); border:0; border-radius:4px; font:13px var(--sans); padding:3px 6px; -webkit-appearance:none; appearance:none; }
   #lq:focus { outline:none; background:var(--alt); } #lq::placeholder { color:var(--dim); }
   #lq::-webkit-search-cancel-button { display:none; }
+  #lqx { padding:2px 6px; font-size:13px; line-height:1; color:var(--dim); } #lqx:hover { background:none; color:var(--fg); }
+  #lqx[hidden] { display:none; }
   @media (pointer: coarse) { #lq { font-size:16px; } }
   .fchips { display:flex; flex-wrap:wrap; gap:4px; padding:4px 10px 2px; }
   .fchips button { font:12px var(--mono); color:var(--bg); background:var(--fg2); border-radius:3px; padding:1px 6px; }
@@ -570,7 +572,7 @@ function showHub() {
       <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
       <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
         "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
-    <div class="tabs"><button data-tab="al" class="${listTab === "al" ? "on" : ""}">Airlines</button><button data-tab="ty" class="${listTab === "ty" ? "on" : ""}">Aircraft</button><input id="lq" type="search" placeholder="Search ${listTab === "al" ? "airlines" : "aircraft"}…" autocomplete="off" spellcheck="false" value="${esc(listQ)}"></div>
+    <div class="tabs"><button data-tab="al" class="${listTab === "al" ? "on" : ""}">Airlines</button><button data-tab="ty" class="${listTab === "ty" ? "on" : ""}">Aircraft</button><input id="lq" type="search" placeholder="Search ${listTab === "al" ? "airlines" : "aircraft"}…" autocomplete="off" spellcheck="false" value="${esc(listQ)}"><button id="lqx" title="Clear search" aria-label="Clear search"${listQ ? "" : " hidden"}>✕</button></div>
     ${airline || legType ? `<div class="fchips">${airline ? `<button id="xal" title="Show all airlines">${esc((hub.airlines.find(a => a[0] === airline) || [])[2] || airline)} ✕</button>` : ""}${legType ? `<button id="xty" title="Show all aircraft">${esc(legType)} ✕</button>` : ""}</div>` : ""}
     ${listTab === "al" ? hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}" data-k="${esc([a[0], a[2], a[1]].join(" "))}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`
     : tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}" data-k="${esc(t + " " + (typeNames[t] || ""))}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") || `<div class="pad dim">${hubFlights ? "No aircraft types seen." : "Loading…"}</div>`}
@@ -584,8 +586,10 @@ function showHub() {
     const words = listQ.toLowerCase().split(/\s+/).filter(Boolean);
     el.querySelectorAll("[data-k]").forEach(r => { const k = r.dataset.k.toLowerCase(); r.style.display = words.every(w => k.includes(w)) ? "" : "none"; });
   };
-  lq.oninput = () => { listQ = lq.value; filterRows(); };
-  lq.onkeydown = e => { if (e.key === "Escape") { lq.value = listQ = ""; filterRows(); lq.blur(); }
+  const lqx = $("lqx");
+  lq.oninput = () => { listQ = lq.value; lqx.hidden = !listQ; filterRows(); };
+  lqx.onclick = () => { lq.value = listQ = ""; lqx.hidden = true; filterRows(); lq.focus(); };
+  lq.onkeydown = e => { if (e.key === "Escape") { lq.value = listQ = ""; lqx.hidden = true; filterRows(); lq.blur(); }
     else if (e.key === "Enter") { const r = [...el.querySelectorAll("[data-k]")].find(r => r.style.display !== "none"); if (r) r.click(); } };
   filterRows();
   const xal = $("xal"); if (xal) xal.onclick = () => setFilter(null, legType);
