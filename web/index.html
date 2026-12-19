@@ -27,9 +27,8 @@
            background:linear-gradient(#000d, #0008 60%, #0000); pointer-events:none; white-space:nowrap; color:var(--dim);
            text-shadow:0 0 3px #000, 0 0 6px #000; }
   header > * { pointer-events:auto; }
-  .brand { display:flex; align-items:center; gap:6px; color:var(--fg); font:600 15px var(--sans); letter-spacing:-.01em; text-decoration:none; flex-shrink:0; margin-right:4px; }
+  .brand { display:flex; align-items:center; flex-shrink:0; margin-right:4px; }
   .brand img { width:22px; height:22px; display:block; }
-  @media (max-width:520px) { .brand span { display:none; } }
   .srch { position:relative; flex:0 1 260px; min-width:0; }
   #q { width:100%; background:none; color:var(--fg); border:0; border-radius:4px; font:16px var(--mono); padding:5px 6px;
         -webkit-appearance:none; appearance:none; }
@@ -134,7 +133,7 @@
 <div id="wrap">
   <canvas id="map"></canvas>
   <header>
-    <a class="brand" href="./" title="flightspoke"><img src="logo.svg" alt=""><span>flightspoke</span></a>
+    <a class="brand" href="./" title="flightspoke"><img src="logo.svg" alt="flightspoke"></a>
     <div class="srch">
       <input id="q" type="search" placeholder="Search airport…" autocomplete="off" spellcheck="false" enterkeyhint="go">
       <div id="results"></div>
