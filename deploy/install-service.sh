@@ -34,7 +34,9 @@ for repo in $SCOPE $SITE; do
   $1 git -C "\$repo" merge --ff-only -q '@{u}' || echo "update failed in \$repo" >&2
 done
 exec 9>&-
-now="\$(git -C $SCOPE rev-parse HEAD) \$(git -C $SITE rev-parse HEAD)"
+# Only the parts of scope hubscope uses (the scope/ package and the map lines), so a change to another scope site's
+# page doesn't restart this one (each restart is ~10-25 s of 502s, and scope often gets several merges in a row).
+now="\$(git -C $SCOPE rev-parse HEAD:scope HEAD:web/geo/lines.json | tr '\\n' ' ')\$(git -C $SITE rev-parse HEAD)"
 last="\$(cat $3/revs 2>/dev/null)"
 if [[ "\$now" != "\$last" ]]; then
   $2 && echo "\$now" > $3/revs && echo "deployed \$now"
