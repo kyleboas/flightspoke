@@ -60,7 +60,7 @@ def export(R, S, P, web_dir, lines_path, out_dir):
         rows = c.execute("SELECT l.b, l.cs, l.out, f.airline, f.num, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
                          "WHERE l.a = ?", (ident,)).fetchall()
         names = R.airline_names({r[3] for r in rows})
-        legs, types, terms = defaultdict(list), {}, defaultdict(lambda: defaultdict(set))
+        legs, types, cls, terms = defaultdict(list), {}, {}, defaultdict(lambda: defaultdict(set))
         for b, cs, o, code, num, route in rows:
             iata = names.get(code, (code, ""))[1]
             s = S.seen(cs)
@@ -68,6 +68,9 @@ def export(R, S, P, web_dir, lines_path, out_dir):
             for t, _ in tl:
                 if t not in types:
                     types[t] = S.type_name(t)
+                    c = S.type_class(t)
+                    if c:
+                        cls[t] = c
             here, there = P.at(cs, ident), P.at(cs, b)
             for term, _, _ in here:
                 if term:
@@ -86,7 +89,7 @@ def export(R, S, P, web_dir, lines_path, out_dir):
             fl.sort(key=lambda f: (not f[5], not f[3], names.get(f[2], (f[2],))[0], len(f[0]), f[0]))
             out[b] = {"nm": round(gc_nm(a[5], a[6], p[5], p[6])), "flights": fl}
         dump(os.path.join(tmp, "data", "l", ident + ".json"),
-             {"fields": LEG_FIELDS, "airlines": {k: v[0] for k, v in names.items()}, "types": types, "legs": out})
+             {"fields": LEG_FIELDS, "airlines": {k: v[0] for k, v in names.items()}, "types": types, "cls": cls, "legs": out})
         n += 1
         if n % 200 == 0:
             gc.collect()

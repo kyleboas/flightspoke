@@ -406,6 +406,7 @@ async function loadLeg(x, y) {
   const b = ident(y), l = b && d.legs[b];
   const place = h.all.spokes.find(s => s.id === b);
   if (!l || !place) return {error: "no flights"};
+  Object.assign(typeCls, d.cls || {});
   const flights = l.flights.map(([cs, flight, airline, out, route, seen, types, park]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
     dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""]), park: park || [[], []]}));
   return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights};
@@ -471,7 +472,7 @@ async function loadHubFlights(id) {
   let d; try { d = await getJSON(`data/l/${encodeURIComponent(id)}.json`); } catch { return; }
   if (!hub || hub.hub.id !== id) return;
   hubFlights = new Map(Object.entries(d.legs).map(([b, l]) => [b, l.flights.map(f => ({airline: f[2], seen: f[5], types: f[6].map(t => t[0])}))]));
-  typeNames = d.types || {};
+  typeNames = d.types || {}; Object.assign(typeCls, d.cls || {});
   if (!leg) showHub(); dirty = true;
 }
 let typeNames = {}, listTab = "al", listQ = "";
@@ -483,6 +484,40 @@ const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/st
   <a href="https://github.com/kyleboas/flightspoke" target="_blank" rel="noopener">source</a></div>`;
 // type names come in capitals ("BOEING 767-300"): soften the words, keep codes like ERJ-175 or ATR
 const typeName = n => n.replace(/[A-Z]{4,}/g, w => w[0] + w.slice(1).toLowerCase()).replace(/\bMcdonnell\b/, "McDonnell").replace(/\bDE (?=Havilland)/, "de ");
+// ---- flight time: great-circle distance at the type's typical cruise speed (true airspeed, kt), plus climb and descent;
+// no wind, no routing, airborne time only. Types not listed fall back on their ICAO class + wake (data/l "cls").
+const CRUISE = {
+  A318: 447, A319: 447, A320: 447, A321: 447, A19N: 450, A20N: 450, A21N: 450, A306: 460, A30B: 460, A310: 460,
+  A332: 470, A333: 470, A338: 470, A339: 470, A342: 470, A343: 475, A345: 480, A346: 480, A359: 488, A35K: 488, A388: 488, BCS1: 447, BCS3: 447,
+  B712: 438, B732: 420, B733: 430, B734: 430, B735: 430, B736: 450, B737: 450, B738: 453, B739: 453, B37M: 453, B38M: 453, B39M: 453, B3XM: 453,
+  B752: 461, B753: 461, B762: 470, B763: 470, B764: 470, B772: 490, B77L: 490, B773: 490, B77W: 490, B778: 490, B779: 490,
+  B744: 493, B748: 493, B788: 488, B789: 488, B78X: 488, MD11: 480, DC10: 480, MD82: 440, MD83: 440, MD88: 440, MD90: 440,
+  E135: 430, E145: 430, E170: 450, E75L: 450, E75S: 450, E190: 450, E195: 450, E290: 460, E295: 460,
+  CRJ1: 424, CRJ2: 424, CRJ7: 450, CRJ9: 450, CRJX: 450, F70: 420, F100: 420, RJ85: 400, RJ1H: 400, SU95: 450, C919: 450, AJ27: 450,
+  AT43: 265, AT45: 270, AT46: 270, AT72: 275, AT75: 275, AT76: 275, DH8A: 270, DH8B: 270, DH8C: 285, DH8D: 360, SF34: 280, SB20: 330,
+  JS31: 260, JS32: 260, JS41: 270, B190: 280, D328: 335, J328: 400, SW4: 260, F50: 265, DHC6: 150, DHC7: 230, L410: 165, BE20: 290, BE9L: 240,
+  PC12: 270, C208: 175, BN2P: 140, TRIS: 140, C402: 185, C404: 190, PA31: 200, PA32: 150, C172: 120, C182: 140, C206: 145, SR22: 180,
+  C130: 290, C30J: 320, IL76: 430, AN12: 330, AN26: 235, B461: 400, B462: 400, B463: 400,
+  GLF4: 459, GLF5: 488, GLF6: 488, G280: 459, GLEX: 488, GL5T: 488, GL7T: 488, CL30: 459, CL35: 459, CL60: 459, C56X: 430, C68A: 440,
+  C700: 470, C750: 500, C25A: 400, C25B: 410, C510: 340, E50P: 390, E55P: 420, LJ45: 450, LJ60: 450, F2TH: 459, F900: 459, FA7X: 482, FA8X: 482, PC24: 425,
+};
+const typeCls = {};    // ICAO class + wake per type, from data/l/<hub>.json
+function cruise(t) {
+  if (CRUISE[t]) return CRUISE[t];
+  const c = typeCls[t]; if (!c) return 0;
+  if (c[0] === "H" || c[0] === "G") return 120;                       // helicopter, gyrocopter
+  if (c[2] === "J") return c[3] === "H" || c[3] === "J" ? 480 : c[3] === "M" ? 440 : 400;
+  if (c[2] === "T") return c[3] === "M" ? 290 : 250;
+  if (c[2] === "P") return c[1] === "1" ? 130 : 170;
+  return 0;
+}
+function flightTime(t, nm) {
+  const v = cruise(t); if (!v || !nm) return "";
+  // climb and descent cost extra time over flying the same distance at cruise: more for jets, which climb higher
+  const extra = v >= 380 ? 0.3 : v >= 220 ? 0.2 : 0.12;
+  const m = Math.round((nm / v + extra) * 60);
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min";
+}
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // the phone sheet: the summary bar opens and closes it
@@ -582,6 +617,8 @@ function showLeg(keepScroll) {
     return `<div class="fl${lately(f) ? "" : " old"}">
       <b>${esc(f.flight || f.cs)}</b><span class="al">${esc(f.name)}</span><span class="ago">${f.seen ? ago(f.seen) : "not seen"}</span>
       ${f.types.length ? `<div class="sub">${f.types.slice(0, 3).map(([t, , name]) => `<span class="m">${esc(t)}</span>${name ? " " + esc(typeName(name)) : ""}`).join(", ")}</div>` : ""}
+      ${(() => { const t = (f.types.find(x => !legType || x[0] === legType) || [])[0], ft = t && flightTime(t, leg.nm);
+        return `<div class="sub"${ft ? ` title="Estimate for the ${esc(t)} at its typical cruise speed (${cruise(t)} kt), climb and descent included; no wind"` : ""}>${ft ? `about <span class="m">${ft}</span> · ` : ""}<span class="m">${leg.nm.toLocaleString()}</span> nm</div>`; })()}
       ${extra ? `<div class="sub">${extra}</div>` : ""}
       ${flPark(f)}</div>`;
   };

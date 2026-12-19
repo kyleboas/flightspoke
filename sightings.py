@@ -62,6 +62,11 @@ class Sightings:
         t = self.lookup.type(code) if self.lookup else None
         return t["desc"] if t else ""
 
+    def type_class(self, code):
+        """ICAO class + wake, e.g. "L2J" + "M" -> "L2JM" (Doc 8643), or "" """
+        t = self.lookup.types.get((code or "").upper()) if self.lookup else None
+        return (t[1] or "") + (t[2] or "") if t else ""
+
     def seen(self, cs):
         """(last seen, Counter of types) for a callsign, or None"""
         d = self.data.get(cs)
