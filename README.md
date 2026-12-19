@@ -11,7 +11,7 @@ flight numbers and aircraft types on that route. Live at https://flightspoke.kyl
   (CC0): about 600,000 airline callsigns with the airports each flies through. It's downloaded once a day into
   an SQLite index in the state dir.
 - **Flying lately:** that list also keeps routes airlines dropped years ago, so hubscope watches live traffic
-  from [adsb.fi's open data API](https://github.com/adsbfi/opendata) around the world's big airports (338
+  from [adsb.lol's API](https://api.adsb.lol) around the world's big airports (338
   circles of 250 nm, one request every 30 s, so each circle is checked about
   every 3 hours) and records which callsigns are flying and on which aircraft type.
   By default only flights seen in the last 14 days are shown; "All known routes" shows the rest, dashed. The
@@ -34,7 +34,7 @@ python3 hubscope/server.py --port 8809     # Python 3.10+, standard library only
 ```
 
 Then open http://localhost:8809. The first start downloads the routes (about 30 s). Data goes in
-`hubscope/state/` (or `--state DIR`, or `$HUBSCOPE_STATE`). `HUBSCOPE_NO_SAMPLE=1` turns the adsb.fi sampling off.
+`hubscope/state/` (or `--state DIR`, or `$HUBSCOPE_STATE`). `HUBSCOPE_NO_SAMPLE=1` turns the adsb.lol sampling off.
 
 On a server, `deploy/install-service.sh` installs the service and `hubscope-update.timer`, which pulls `scope` and
 `hubscope` every minute and restarts the site when either changed. Run it with sudo for a locked-down system service,
