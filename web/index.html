@@ -57,6 +57,11 @@
   .tabs { display:flex; gap:2px; margin-top:8px; padding:10px 10px 4px; border-top:1px solid var(--line); }
   .tabs button { font:600 12px/1.4 var(--sans); color:var(--dim); padding:3px 8px; }
   .tabs button.on { color:var(--fg); background:var(--alt); }
+  .tabs { align-items:center; }
+  #lq { flex:1; min-width:0; margin-left:6px; background:none; color:var(--fg); border:0; border-radius:4px; font:13px var(--sans); padding:3px 6px; -webkit-appearance:none; appearance:none; }
+  #lq:focus { outline:none; background:var(--alt); } #lq::placeholder { color:var(--dim); }
+  #lq::-webkit-search-cancel-button { display:none; }
+  @media (pointer: coarse) { #lq { font-size:16px; } }
   .fchips { display:flex; flex-wrap:wrap; gap:4px; padding:4px 10px 2px; }
   .fchips button { font:12px var(--mono); color:var(--bg); background:var(--fg2); border-radius:3px; padding:1px 6px; }
   .fchips button:hover { background:var(--fg); color:var(--bg); }
@@ -446,7 +451,7 @@ async function route() {
     hub = h;
     if (fresh) {
       hubFlights = null; loadHubFlights(h.hub.id);
-      airline = null; legType = null; center = [h.hub.lat, h.hub.lon]; off = [0, 0];
+      airline = null; legType = null; listQ = ""; center = [h.hub.lat, h.hub.lon]; off = [0, 0];
       const far = h.spokes.map(s => s.nm).sort((x, y) => x - y);
       scale = fitScale(Math.max(400, far[Math.floor(far.length * 0.9)] || far[far.length - 1] || 1500));
       if (small()) { off[1] = -20; sheetShift = 0; sheet(document.body.classList.contains("open")); }   // the sheet's bar covers the bottom
@@ -469,7 +474,7 @@ async function loadHubFlights(id) {
   typeNames = d.types || {};
   if (!leg) showHub(); dirty = true;
 }
-let typeNames = {}, listTab = "al";
+let typeNames = {}, listTab = "al", listQ = "";
 function setFilter(al, ty) { airline = al; legType = ty; dirty = true; showHub(); if (leg) showLeg(true); }
 
 const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
@@ -530,15 +535,24 @@ function showHub() {
       <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
       <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
         "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
-    <div class="tabs"><button data-tab="al" class="${listTab === "al" ? "on" : ""}">Airlines</button><button data-tab="ty" class="${listTab === "ty" ? "on" : ""}">Aircraft</button></div>
+    <div class="tabs"><button data-tab="al" class="${listTab === "al" ? "on" : ""}">Airlines</button><button data-tab="ty" class="${listTab === "ty" ? "on" : ""}">Aircraft</button><input id="lq" type="search" placeholder="Search ${listTab === "al" ? "airlines" : "aircraft"}…" autocomplete="off" spellcheck="false" value="${esc(listQ)}"></div>
     ${airline || legType ? `<div class="fchips">${airline ? `<button id="xal" title="Show all airlines">${esc((hub.airlines.find(a => a[0] === airline) || [])[2] || airline)} ✕</button>` : ""}${legType ? `<button id="xty" title="Show all aircraft">${esc(legType)} ✕</button>` : ""}</div>` : ""}
-    ${listTab === "al" ? hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`
-    : tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") || `<div class="pad dim">${hubFlights ? "No aircraft types seen." : "Loading…"}</div>`}
+    ${listTab === "al" ? hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}" data-k="${esc([a[0], a[2], a[1]].join(" "))}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`
+    : tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}" data-k="${esc(t + " " + (typeNames[t] || ""))}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") || `<div class="pad dim">${hubFlights ? "No aircraft types seen." : "Loading…"}</div>`}
     <h4>Destinations</h4>
     ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><b>${esc(s.id)}</b> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}` + FOOT;
   el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => setFilter(airline === r.dataset.al ? null : r.dataset.al, legType));
   el.querySelectorAll("[data-ty]").forEach(r => r.onclick = () => setFilter(airline, legType === r.dataset.ty ? null : r.dataset.ty));
-  el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { listTab = b.dataset.tab; showHub(); });
+  el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (listTab !== b.dataset.tab) { listTab = b.dataset.tab; listQ = ""; showHub(); } });
+  // search box: hide the airline / aircraft rows that don't match (all words, any order)
+  const lq = $("lq"), filterRows = () => {
+    const words = listQ.toLowerCase().split(/\s+/).filter(Boolean);
+    el.querySelectorAll("[data-k]").forEach(r => { const k = r.dataset.k.toLowerCase(); r.style.display = words.every(w => k.includes(w)) ? "" : "none"; });
+  };
+  lq.oninput = () => { listQ = lq.value; filterRows(); };
+  lq.onkeydown = e => { if (e.key === "Escape") { lq.value = listQ = ""; filterRows(); lq.blur(); }
+    else if (e.key === "Enter") { const r = [...el.querySelectorAll("[data-k]")].find(r => r.style.display !== "none"); if (r) r.click(); } };
+  filterRows();
   const xal = $("xal"); if (xal) xal.onclick = () => setFilter(null, legType);
   const xty = $("xty"); if (xty) xty.onclick = () => setFilter(airline, null);
   el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
