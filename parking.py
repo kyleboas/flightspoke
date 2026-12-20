@@ -236,8 +236,8 @@ class Parking:
                             best = (k, a[0])
         return best[1] if best else None
 
-    def saw(self, cs, route, lat, lon, now):
-        """an aircraft flying callsign cs (route "A-B-C") standing still at lat, lon"""
+    def stopped(self, cs, route, lat, lon, now):
+        """count the stop at the airport it was at (stops.json.gz)"""
         at = self.nearest(lat, lon, set(route.split("-")))
         if at:
             with self.lock:
@@ -245,6 +245,10 @@ class Parking:
                 if abs(now - v[1]) >= RECOUNT_S:
                     v[0] += 1
                 v[1] = max(v[1], now)
+
+    def saw(self, cs, route, lat, lon, now):
+        """an aircraft flying callsign cs (route "A-B-C") standing still at lat, lon"""
+        self.stopped(cs, route, lat, lon, now)
         for ident in dict.fromkeys(route.split("-")):
             ap = self.airports.by_id.get(ident)
             if not ap:

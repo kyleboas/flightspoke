@@ -80,7 +80,8 @@ def publish():
             continue                     # a fresh start: wait for the first day of adsb.lol, don't publish empty counts
         try:
             built, version = (open(mark).read().split() + ["0", ""])[:2] if os.path.exists(mark) else ("0", "")
-            if time.time() - float(built) >= EXPORT_EVERY_S or version != R.version:
+            if (time.time() - float(built) >= EXPORT_EVERY_S or version != R.version
+                    or float(built) < S.stops_changed and time.time() - float(built) >= 3600):
                 with HEAVY:                  # not while sightings reads a day: the service has 400 MB
                     export.export(R, S, P, os.path.join(HERE, "web"), LINES, SITE, WEB_FILES)
                 with open(mark, "w") as f:

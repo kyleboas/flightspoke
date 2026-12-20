@@ -168,10 +168,13 @@ class Sightings:
         self.data = {}
         self.types = {}
         self.days = {}                 # day -> when it was merged
+        self.stop_days = {}            # day -> when its stops went to parking (days merged before stops were kept: again)
+        self.stops_changed = 0         # when a day was read again just for its stops (the site export follows)
         try:
             meta = json.load(open(self.days_path))
             if meta.get("source") == SOURCE:
                 self.days = meta.get("days") or {}
+                self.stop_days = meta.get("stop_days") or {}
         except (OSError, ValueError):
             meta = {}
         if meta.get("source") == SOURCE:
@@ -230,7 +233,15 @@ class Sightings:
             for (cs, _), (lat, lon, when) in parked.items():
                 if keep.get(cs):
                     self.parking.saw(cs, keep[cs], lat, lon, int(when))
-        self.days[day] = int(time.time())
+        self.days[day] = self.stop_days[day] = int(time.time())
+
+    def merge_stops(self, day, parked):
+        """a day merged before stops were kept, read again: only its stops (the counts are in already)"""
+        keep = self.known({cs for cs, _ in parked}) if self.known else {}
+        for (cs, _), (lat, lon, when) in parked.items():
+            if keep.get(cs):
+                self.parking.stopped(cs, keep[cs], lat, lon, int(when))
+        self.stop_days[day] = self.stops_changed = int(time.time())
 
     def prune(self):
         cut = time.time() - KEEP_S
@@ -243,6 +254,7 @@ class Sightings:
                     del self.data[cs]
         old = (datetime.now(timezone.utc) - timedelta(days=BACK_DAYS + 7)).date().isoformat()
         self.days = {d: v for d, v in self.days.items() if d >= old}
+        self.stop_days = {d: v for d, v in self.stop_days.items() if d >= old}
 
     def save(self):
         with self.lock:
@@ -252,7 +264,7 @@ class Sightings:
             f.write(raw)
         os.replace(tmp, self.path)
         with open(self.days_path + ".tmp", "w") as f:
-            json.dump({"source": SOURCE, "days": self.days}, f)
+            json.dump({"source": SOURCE, "days": self.days, "stop_days": self.stop_days}, f)
         os.replace(self.days_path + ".tmp", self.days_path)
 
     def worker(self):
@@ -279,6 +291,33 @@ class Sightings:
                     print(f"hubscope: adsb.lol {day}: {len(seen)} callsign/types, {len(parked)} parked, "
                           f"{time.time() - t0:.0f} s", flush=True)
                     del seen, parked
+                if self.parking:            # then one day merged before stops were kept, newest first, and look again
+                    again = sorted((d for d in self.days if d not in self.stop_days and d >= since.isoformat()), reverse=True)
+                    listed = releases(since) if again else {}
+                    for day in again:
+                        pods = listed.get(day)
+                        if not pods:
+                            self.stop_days[day] = 0              # no longer listed: nothing to read
+                            continue
+                        self.reading = day + " (stops)"
+                        t0 = time.time()
+                        with self.heavy:
+                            if self.routes_db:
+                                _, parked = read_day_apart(pods, self.routes_db)
+                            else:
+                                _, parked = read_day(pods)
+                        self.merge_stops(day, parked)
+                        self.parking.prune()
+                        self.parking.save()
+                        self.save()
+                        print(f"hubscope: adsb.lol {day} again for stops: {len(parked)} parked, {time.time() - t0:.0f} s", flush=True)
+                        del parked
+                        break
+                    else:
+                        again = []
+                    if again:
+                        self.reading = ""
+                        continue                                 # a new day, if one came out meanwhile, goes first
                 self.reading = ""
                 time.sleep(CHECK_S)
             except Exception as e:     # noqa: BLE001 (a failed download: try again later)
