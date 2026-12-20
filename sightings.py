@@ -10,8 +10,10 @@ Types not seen for 60 days are dropped, so a route's types follow the airline's 
 """
 import gzip
 import json
+import multiprocessing
 import os
 import re
+import sqlite3
 import tarfile
 import threading
 import time
@@ -80,6 +82,7 @@ def read_day(pods, wanted=None):
     for urls in pods:
         with tarfile.open(fileobj=Stream(urls), mode="r|") as tar:
             for m in tar:
+                tar.members = []                            # tarfile keeps every entry it passed: ~100k a day
                 if not m.isfile() or "/traces/" not in "/" + m.name.lstrip("./"):
                     continue
                 raw = tar.extractfile(m).read()
@@ -100,6 +103,8 @@ def read_day(pods, wanted=None):
                         cs = (p[8]["flight"] or "").strip().upper()
                         ok = ask.get(cs)
                         if ok is None:
+                            if len(ask) > 50000:            # a lookup is cheap: don't keep every callsign of the day
+                                ask.clear()
                             ok = ask[cs] = bool(cs) and (wanted is None or wanted(cs))
                     if not ok or flags & 1:                 # not a flight with a route, or a stale position
                         continue
@@ -113,13 +118,51 @@ def read_day(pods, wanted=None):
     return {k: (bin(b).count("1"), last) for k, (b, last) in seen.items()}, parked
 
 
+def read_day_with_routes(pods, db):
+    """read_day keeping only callsigns in the routes index (its own read-only connection: this runs in a child)"""
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        return read_day(pods, lambda cs: con.execute("SELECT 1 FROM flights WHERE cs = ?", (cs,)).fetchone() is not None)
+    finally:
+        con.close()
+
+
+def _child(conn, pods, db):
+    try:
+        conn.send(("ok", read_day_with_routes(pods, db)))
+    except BaseException as e:      # noqa: BLE001
+        conn.send(("err", f"{type(e).__name__}: {e}"))
+    conn.close()
+
+
+def read_day_apart(pods, db):
+    """read_day_with_routes in a child process, so the memory it takes is given back when it's done
+    (the service has 400 MB, and Python keeps what it once used)"""
+    ctx = multiprocessing.get_context("spawn")
+    r, w = ctx.Pipe(duplex=False)
+    p = ctx.Process(target=_child, args=(w, pods, db), daemon=True)
+    p.start()
+    w.close()
+    try:
+        kind, val = r.recv()
+    except EOFError:
+        kind, val = "err", f"the reader stopped (exit code {p.exitcode}; out of memory?)"
+    finally:
+        r.close()
+        p.join()
+    if kind != "ok":
+        raise RuntimeError(val)
+    return val
+
+
 class Sightings:
-    def __init__(self, airports, state_dir, known=None, parking=None, ready=None, heavy=None):
+    def __init__(self, airports, state_dir, known=None, parking=None, ready=None, heavy=None, routes_db=None):
         self.path = os.path.join(state_dir, "sightings.json.gz")
         self.days_path = os.path.join(state_dir, "sightings-days.json")
         self.known = known             # callsigns -> {callsign: route} for the ones worth keeping (those with routes)
         self.parking = parking         # parking.Parking: where flights stand still on the ground
         self.ready = ready             # true once the routes are loaded (known() needs them)
+        self.routes_db = routes_db     # the routes index file: the day reader skips callsigns not in it
         self.heavy = heavy or threading.Lock()   # held while reading a day: not at the same time as an export
         self.lock = threading.Lock()
         self.data = {}
@@ -223,7 +266,10 @@ class Sightings:
                     self.reading = day
                     t0 = time.time()
                     with self.heavy:
-                        seen, parked = read_day(todo[day], (lambda cs: bool(self.known({cs: ""}))) if self.known else None)
+                        if self.routes_db:
+                            seen, parked = read_day_apart(todo[day], self.routes_db)
+                        else:
+                            seen, parked = read_day(todo[day])
                     self.merge(day, seen, parked)
                     self.prune()
                     self.save()

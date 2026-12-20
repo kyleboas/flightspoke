@@ -48,7 +48,7 @@ def setup(scope_dir, state_dir):
     holder = {}
     P = parking.Parking(AIRPORTS, state_dir)
     S = sightings.Sightings(AIRPORTS, state_dir, known=lambda cs: holder["r"].known(cs) if "r" in holder and holder["r"].loaded else {},
-                            ready=lambda: "r" in holder and holder["r"].loaded, heavy=HEAVY,
+                            ready=lambda: "r" in holder and holder["r"].loaded, heavy=HEAVY, routes_db=os.path.join(state_dir, "routes.sqlite"),
                             parking=P)
     R = holder["r"] = routes.Routes(AIRPORTS, S, state_dir)
     page = open(os.path.join(HERE, "web", "index.html"), "rb").read()
