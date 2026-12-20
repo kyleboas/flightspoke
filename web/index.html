@@ -432,8 +432,8 @@ async function loadLeg(x, y) {
   const place = h.all.spokes.find(s => s.id === b);
   if (!l || !place) return {error: "no flights"};
   Object.assign(typeCls, d.cls || {});
-  const flights = l.flights.map(([cs, flight, airline, out, route, seen, types, park]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
-    dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""]), park: park || [[], []]}));
+  const flights = l.flights.map(([cs, flight, airline, out, route, seen, types, park, ok]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
+    dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""]), park: park || [[], []], ok: !!ok}));
   // each airline's usual terminals at both ends, for flights not seen parked themselves
   let pb = {}; try { pb = (await getJSON(`data/a/${encodeURIComponent(b)}.json`)).parking || {}; } catch {}
   return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights, usual: [usualTerms(h.parking || {}), usualTerms(pb)]};
@@ -677,6 +677,7 @@ function showLeg(keepScroll) {
       ${(() => { const t = (f.types.find(x => !legType || x[0] === legType) || [])[0], ft = t && flightTime(t, leg.nm);
         return `<div class="sub"${ft ? ` title="Estimate for the ${esc(t)} at its typical cruise speed (${cruise(t)}kt), climb and descent included; no wind"` : ""}>${ft ? `about <span class="m">${ft}</span> · ` : ""}<span class="m">${leg.nm.toLocaleString()}</span>nm</div>`; })()}
       ${extra ? `<div class="sub">${extra}</div>` : ""}
+      ${f.ok ? `<div class="sub" title="In the last 14 days this flight number stood on the ground at every airport of its route">Seen on the ground at ${f.route.length > 2 ? "every stop" : "both ends"}</div>` : ""}
       ${flPark(f)}</div>`;
   };
   $("sum").innerHTML = `<b>${esc(a.id)} – ${esc(b.id)}</b> <span class="dim">· ${leg.nm.toLocaleString()}nm · ${plural(fl.length, "flight")}</span>`;

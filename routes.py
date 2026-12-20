@@ -55,6 +55,7 @@ class Routes:
         self.local = threading.local()
         self.loaded, self.version, self.count, self.format = 0, "", 0, ""
         self.dests = {}              # airport -> number of airports it has legs to (all known routes)
+        self.parking = None          # parking.Parking, set by the server: where flights have stood still (check())
         self._index = (0, None)
         if os.path.exists(self.db):
             try:
@@ -188,6 +189,15 @@ class Routes:
         longer than any of them can fly"""
         return bool(s) and nm > SHORT_NM and all(t in SHORT for t in s[1])
 
+    def hide(self, cs, route, s, nm):
+        """True when what's been seen of the flight says this leg of its route isn't real: too long for its aircraft,
+        or the flight keeps standing at other airports (parking.check)"""
+        return self.too_far(s, nm) or bool(self.parking and self.parking.check(cs, route) < 0)
+
+    def confirmed(self, cs, route):
+        """the flight has stood at every airport of its route lately"""
+        return bool(self.parking and self.parking.check(cs, route) > 0)
+
     # ---- answers for the page ----
     def place(self, ident):
         a = self.airports.by_id[ident]
@@ -208,9 +218,10 @@ class Routes:
         recent = self.sightings.recent(time.time() - RECENT_S)
         lately, c, by = defaultdict(set), self.con(), self.airports.by_id
         for ch in chunks(recent):
-            for a, b, cs in c.execute(f"SELECT a, b, cs FROM legs WHERE cs IN ({','.join('?' * len(ch))})", ch):
+            for a, b, cs, route in c.execute("SELECT l.a, l.b, l.cs, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
+                                             f"WHERE l.cs IN ({','.join('?' * len(ch))})", ch):
                 x, y = by[a], by[b]
-                if not self.too_far(self.sightings.seen(cs), gc_nm(x[5], x[6], y[5], y[6])):
+                if not self.hide(cs, route, self.sightings.seen(cs), gc_nm(x[5], x[6], y[5], y[6])):
                     lately[a].add(b)
         out = []
         for ident, n in self.dests.items():
@@ -226,20 +237,20 @@ class Routes:
         if not a:
             return {"error": "unknown airport"}
         ident = a[0].upper()
-        rows = self.con().execute("SELECT l.b, l.cs, l.out, f.airline FROM legs l JOIN flights f ON f.cs = l.cs WHERE l.a = ?",
-                                  (ident,)).fetchall()
+        rows = self.con().execute("SELECT l.b, l.cs, l.out, f.airline, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
+                                  "WHERE l.a = ?", (ident,)).fetchall()
         seen, cut = self.sightings.seen, time.time() - RECENT_S
         by = defaultdict(list)
-        for b, cs, out, al in rows:
-            by[b].append((cs, out, al))
+        for b, cs, out, al, route in rows:
+            by[b].append((cs, out, al, route))
         spokes, all_airlines, hidden = [], Counter(), 0
         for other, fl in by.items():
             al, types, last, out, n = Counter(), Counter(), 0, 0, 0
             b = self.airports.by_id[other]
             nm = gc_nm(a[5], a[6], b[5], b[6])
-            for cs, o, code in fl:
+            for cs, o, code, route in fl:
                 s = seen(cs)
-                if self.too_far(s, nm):
+                if self.hide(cs, route, s, nm):
                     continue
                 if s and s[0] >= cut:
                     last = max(last, s[0])
@@ -277,10 +288,11 @@ class Routes:
         for cs, o, code, num, route in rows:
             name, iata = names.get(code, (code, ""))
             s = self.sightings.seen(cs)
-            if self.too_far(s, nm):
+            if self.hide(cs, route, s, nm):
                 continue
             out.append({"cs": cs, "flight": (iata + " " + num) if iata and num else "", "airline": code, "name": name,
                         "dir": "out" if o else "in", "route": route.split("-"), "seen": int(s[0]) if s else 0,
+                        "ok": self.confirmed(cs, route),
                         "types": [[t, n, self.sightings.type_name(t)] for t, n in (s[1].most_common() if s else [])]})
         out.sort(key=lambda f: (not f["seen"], f["dir"] != "out", f["name"], len(f["cs"]), f["cs"]))
         return {"a": self.place(x), "b": self.place(y), "recent_s": RECENT_S, "nm": round(nm), "flights": out}

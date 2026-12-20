@@ -23,7 +23,7 @@ from collections import defaultdict
 
 from scope.core import gc_nm
 
-LEG_FIELDS = ["cs", "flight", "airline", "out", "route", "seen", "types", "park"]
+LEG_FIELDS = ["cs", "flight", "airline", "out", "route", "seen", "types", "park", "ok"]
 PARK_SHOWN = 4               # spots per flight per end
 
 
@@ -56,7 +56,7 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
           "fields": ["id", "iata", "name", "city", "lat", "lon", "dests", "dests_lately", "country"], "airports": idx["airports"]})
 
     c = R.con()
-    n = 0
+    n = hidden = confirmed = 0
     for row in idx["airports"]:
         ident = row[0]
         rows = c.execute("SELECT l.b, l.cs, l.out, f.airline, f.num, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
@@ -68,8 +68,11 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
             iata = names.get(code, (code, ""))[1]
             s = S.seen(cs)
             p = R.airports.by_id[b]
-            if R.too_far(s, gc_nm(a[5], a[6], p[5], p[6])):
+            if R.hide(cs, route, s, gc_nm(a[5], a[6], p[5], p[6])):
+                hidden += o                      # each leg is listed from both ends: count it once
                 continue
+            ok = R.confirmed(cs, route)
+            confirmed += ok and o
             tl = s[1].most_common() if s else []
             for t, _ in tl:
                 if t not in types:
@@ -82,7 +85,7 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
                 if term:
                     terms[code][term].add(cs)
             legs[b].append([cs, (iata + " " + num) if iata and num else "", code, 1 if o else 0, route,
-                            int(s[0]) if s else 0, [[t, k] for t, k in tl], [here[:PARK_SHOWN], there[:PARK_SHOWN]]])
+                            int(s[0]) if s else 0, [[t, k] for t, k in tl], [here[:PARK_SHOWN], there[:PARK_SHOWN]], int(ok)])
         dump(os.path.join(tmp, "data", "a", ident + ".json"), {
             "lately": R.hub(ident, False), "all": R.hub(ident, True),
             "parking": {code: sorted(([t, len(v)] for t, v in ts.items()), key=lambda r: -r[1]) for code, ts in terms.items()}})
@@ -105,7 +108,8 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
         os.rename(out_dir, old)
     os.rename(tmp, out_dir)
     shutil.rmtree(old, ignore_errors=True)
-    print(f"hubscope: exported {n} airports to {out_dir} in {time.time() - t0:.0f} s", flush=True)
+    print(f"hubscope: exported {n} airports to {out_dir} in {time.time() - t0:.0f} s; legs hidden as wrong: {hidden}, "
+          f"confirmed by stops at both ends: {confirmed}", flush=True)
     return n
 
 

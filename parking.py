@@ -5,6 +5,10 @@ from the Overpass API once per airport, then every 60 days, gently: one airport 
 A flight counts once per 6 hours at each airport (one turnaround), so a callsign's spots add up over the days into
 "usually Terminal 3, gates F12 and F14". Kept in <state dir>/parked.json.gz: {callsign: {airport: {"terminal|gate":
 [times, last seen]}}}; spots not seen for 60 days are dropped. OSM data: <state dir>/osm/<airport>.json.
+
+Every stop also counts at the airport it was at, on the flight's route or not, in <state dir>/stops.json.gz:
+{callsign: {airport: [times, last seen]}}. That checks the route data: a flight that stood at every airport of its route
+is confirmed, and one seen standing only at other airports is flying something else now (check()).
 """
 import gzip
 import json
@@ -29,6 +33,8 @@ TERMINAL_M = 350             # farther from every terminal than this, and with n
 RECOUNT_S = 6 * 3600
 KEEP_S = 60 * 86400
 LOADED = 128                 # airports' OSM data kept in memory
+CHECK_S = 14 * 86400         # stops this recent check a route
+WRONG_STOPS = 2              # at least this many stops in CHECK_S, none on the route: the route is wrong
 
 
 def metres(lat0):
@@ -132,6 +138,15 @@ class Parking:
             self.data = json.loads(gzip.decompress(open(self.path, "rb").read()))
         except (OSError, ValueError):
             pass
+        self.stops_path = os.path.join(state_dir, "stops.json.gz")
+        self.stops = {}
+        try:
+            self.stops = json.loads(gzip.decompress(open(self.stops_path, "rb").read()))
+        except (OSError, ValueError):            # none yet: start from the stops already counted at route airports
+            for cs, aps in self.data.items():
+                self.stops[cs] = {ident: [sum(v[0] for v in spots.values()), max(v[1] for v in spots.values())]
+                                  for ident, spots in aps.items() if spots}
+        self.grid = None                      # (lat, lon) tenth-of-a-degree cell -> airports in it, built on first use
         self.olock = threading.Lock()         # loaded and wanted: the sampler and the fetcher both touch them
         self.loaded = OrderedDict()           # airport -> Airport (or None: no OSM data yet)
         self.wanted = OrderedDict()           # airports to fetch, first seen first
@@ -199,8 +214,37 @@ class Parking:
                 time.sleep(300 if "429" in str(e) or "504" in str(e) else 60)
 
     # ---- from sightings.py ----
+    def nearest(self, lat, lon, route):
+        """the airport an aircraft standing still at lat, lon is at: one of its route's within NEAR_AIRPORT_NM, else the
+        biggest and then closest airport that near, else None"""
+        if self.grid is None:
+            grid = {}
+            for a in self.airports.all:
+                if a[8] in "LMS":
+                    grid.setdefault((math.floor(a[5] * 10), math.floor(a[6] * 10) % 3600), []).append(a)
+            self.grid = grid
+        my, mx = metres(lat)
+        best, cy, cx = None, math.floor(lat * 10), math.floor(lon * 10)
+        wide = min(1800, int(NEAR_AIRPORT_NM * 1852 / max(mx / 10, 1)) + 1)     # cells across 4nm: more near the poles
+        for dy in (-1, 0, 1):
+            for dx in range(-wide, wide + 1):
+                for a in self.grid.get((cy + dy, (cx + dx) % 3600), ()):
+                    d = math.hypot((lat - a[5]) * my, (((lon - a[6] + 540) % 360) - 180) * mx)
+                    if d <= NEAR_AIRPORT_NM * 1852:
+                        k = (a[0] not in route, "LMS".index(a[8]), d)
+                        if best is None or k < best[0]:
+                            best = (k, a[0])
+        return best[1] if best else None
+
     def saw(self, cs, route, lat, lon, now):
         """an aircraft flying callsign cs (route "A-B-C") standing still at lat, lon"""
+        at = self.nearest(lat, lon, set(route.split("-")))
+        if at:
+            with self.lock:
+                v = self.stops.setdefault(cs, {}).setdefault(at, [0, 0])
+                if abs(now - v[1]) >= RECOUNT_S:
+                    v[0] += 1
+                v[1] = max(v[1], now)
         for ident in dict.fromkeys(route.split("-")):
             ap = self.airports.by_id.get(ident)
             if not ap:
@@ -229,9 +273,30 @@ class Parking:
         rows.sort(key=lambda r: -r[2])
         return rows
 
+    def check(self, cs, route, now=None):
+        """what this flight's stops in the last CHECK_S say about its route ("A-B-C" or a list):
+        1 = stood at every airport of it, -1 = stood only elsewhere (WRONG_STOPS times or more), 0 = can't tell"""
+        d = self.stops.get(cs)
+        if not d:
+            return 0
+        cut = (now or time.time()) - CHECK_S
+        aps = set(route.split("-") if isinstance(route, str) else route)
+        at = {ident for ident, v in d.items() if v[1] >= cut}
+        if aps <= at:
+            return 1
+        if not at & aps and sum(d[i][0] for i in at) >= WRONG_STOPS:
+            return -1
+        return 0
+
     def prune(self):
         cut = time.time() - KEEP_S
         with self.lock:
+            for cs in list(self.stops):
+                d = {k: v for k, v in self.stops[cs].items() if v[1] >= cut}
+                if d:
+                    self.stops[cs] = d
+                else:
+                    del self.stops[cs]
             for cs in list(self.data):
                 for ident in list(self.data[cs]):
                     d = {k: v for k, v in self.data[cs][ident].items() if v[1] >= cut}
@@ -243,15 +308,16 @@ class Parking:
                     del self.data[cs]
 
     def save(self):
-        with self.lock:
-            raw = gzip.compress(json.dumps(self.data, separators=(",", ":")).encode(), 6)
-        tmp = self.path + ".tmp"
-        with open(tmp, "wb") as f:
-            f.write(raw)
-        os.replace(tmp, self.path)
+        for path, data in ((self.path, self.data), (self.stops_path, self.stops)):
+            with self.lock:
+                raw = gzip.compress(json.dumps(data, separators=(",", ":")).encode(), 6)
+            tmp = path + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(raw)
+            os.replace(tmp, path)
 
     def status(self):
-        return {"callsigns": len(self.data), "spots": self.spots, "osm_cached": len(os.listdir(self.osm_dir)),
+        return {"callsigns": len(self.data), "spots": self.spots, "stops": len(self.stops), "osm_cached": len(os.listdir(self.osm_dir)),
                 "osm_waiting": len(self.wanted), "osm_fetched": self.fetched, "osm_errors": self.errors}
 
 

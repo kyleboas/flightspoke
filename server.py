@@ -51,6 +51,7 @@ def setup(scope_dir, state_dir):
                             ready=lambda: "r" in holder and holder["r"].loaded, heavy=HEAVY, routes_db=os.path.join(state_dir, "routes.sqlite"),
                             parking=P)
     R = holder["r"] = routes.Routes(AIRPORTS, S, state_dir)
+    R.parking = P
     page = open(os.path.join(HERE, "web", "index.html"), "rb").read()
     LINES = os.path.join(scope_dir, "web", "geo", "lines.json")
     SITE = os.path.join(state_dir, "site")

@@ -22,6 +22,12 @@ flight numbers and aircraft types on that route. Live at https://flightspoke.kyl
   (fetched once per airport through the Overpass API, refreshed every 60 days). Each flight counts once per 6 hours
   per airport, so over a few days a flight's usual terminal and gates show on its line, and each airline's
   terminals on the airport.
+- **Checking the routes:** the route list has mistakes and stale entries, so hubscope checks it against what it sees.
+  A leg far longer than the airline's usual flights, to an airport only one of its flights uses, is a mistyped code
+  and is dropped. A leg over 5,000nm flown only by single-aisle or regional types is hidden. Every stop on the ground
+  also counts at the nearest airport, on the route or not: a flight that stood at every airport of its route in the
+  last 14 days shows "Seen on the ground at both ends", and one that stood only at other airports (twice or more)
+  is flying something else now, so its listed route is hidden.
 
 ## Run
 
