@@ -618,7 +618,7 @@ function showHub() {
   const tlist = [...tys.entries()].sort((x, y) => y[1] - x[1]);
   if (legType && !tys.has(legType)) tlist.push([legType, 0]);
   const alDest = code => spL.filter(s => legType ? spokeFlights(s.id, code, legType).length : s.airlines.some(x => x[0] === code)).length;
-  el.innerHTML = `<div class="pad"><div class="big">${esc(h.id)} <span class="dim" style="font-weight:normal">${esc(h.iata)}</span></div>
+  el.innerHTML = `<div class="pad"><button class="x" id="xhub" title="Back to all airports" aria-label="Back to all airports">✕</button><div class="big">${esc(h.id)} <span class="dim" style="font-weight:normal">${esc(h.iata)}</span></div>
       <div>${esc(h.name)}</div><div class="dim">${esc([h.city, h.country].filter(Boolean).join(", "))}</div>
       <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
       <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
@@ -652,6 +652,7 @@ function showHub() {
   const xlen = $("xlen"); if (xlen) xlen.onclick = () => { lenB = null; setFilter(airline, legType); };
   el.querySelectorAll("[data-len]").forEach(r => r.onclick = () => { lenB = lenB === +r.dataset.len ? null : +r.dataset.len; setFilter(airline, legType); });
   el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
+  $("xhub").onclick = () => go("");
 }
 
 function showLeg(keepScroll) {
