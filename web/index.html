@@ -108,6 +108,10 @@
   .dir .dim { font-weight:normal; }
   a.lk { color:var(--acc); text-decoration:none; }
   #foot { padding:14px 10px 4px; font-size:11px; color:#5a5a5e; } #foot a { color:#7a7a7e; }
+  /* data credits on the map itself, bottom right like a map attribution */
+  #attr { position:absolute; right:0; bottom:0; z-index:5; max-width:100%; padding:2px 6px; border-top-left-radius:4px;
+          background:#000a; color:#7a7a7e; font:11px/1.4 var(--sans); text-align:right; }
+  #attr a { color:#98989f; text-decoration:none; } #attr a:hover { color:var(--fg); text-decoration:underline; }
   #tip { position:fixed; z-index:20; pointer-events:none; background:rgba(28,28,30,.98); border:1px solid var(--line); border-radius:6px;
          padding:5px 9px; color:var(--fg2); display:none; white-space:nowrap; box-shadow:0 6px 18px #0008; }
   #tip b { color:var(--fg); font:600 13px var(--mono); }
@@ -126,12 +130,18 @@
     #card { max-height:none; flex:1; background:none; border-bottom:0; padding:10px 14px; }
     .row { padding:9px 14px; } h4 { padding:14px 14px 5px; } .pad { padding:3px 14px; } #foot { padding:14px 14px 4px; }
     button { padding:8px 9px; }
+    #attr { bottom:calc(46px + env(safe-area-inset-bottom)); font-size:10px; padding-right:max(6px, env(safe-area-inset-right)); }
   }
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="map"></canvas>
+  <div id="attr">Map: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> ·
+    airports: <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> ·
+    routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS</a> ·
+    aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>) ·
+    terminals: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> contributors</div>
   <header>
     <a class="brand" href="./" title="flightspoke"><img src="logo.svg" alt="flightspoke"></a>
     <div class="srch">
