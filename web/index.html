@@ -667,7 +667,6 @@ function showLeg(keepScroll) {
   const tlist = Object.entries(types).sort((x, y) => y[1][0] - x[1][0]);
   if (legType && !types[legType]) tlist.push([legType, [0, ""]]);
   const fl = legType ? shown.filter(f => f.types.some(t => t[0] === legType)) : shown;
-  const out = fl.filter(f => f.dir === "out").length;
   const usual = (end, code) => (leg.usual[end] || {})[code] || [];
   const flPark = f => [[a.id, f.park[0], 0], [b.id, f.park[1], 1]].map(([id, r, end]) =>
       r.length ? `<div class="sub">At ${esc(id)}: <span style="color:var(--fg2)">${esc(parkText(r))}</span></div>`
@@ -688,7 +687,6 @@ function showLeg(keepScroll) {
   box.innerHTML = `<button class="x" id="close" title="Close">✕</button>
     <div class="big">${esc(a.id)} – ${esc(b.id)}</div>
     <div class="dim">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()}nm</div>
-    <div style="margin-top:4px">${out} from ${esc(a.id)} · ${fl.length - out} back</div>
     ${tlist.length ? `<div class="chips pick" style="margin-top:6px">${tlist.map(([t, v]) => `<span data-ty="${esc(t)}" class="${legType === t ? "on" : ""}" title="${esc(v[1] ? typeName(v[1]) : t)}${legType === t ? " · tap again for all" : " · show only these"}">${esc(t)}</span>`).join("")}</div>` : ""}
     <button class="tb" id="mkhub">Show ${esc(b.id)}'s routes</button>
     ${fl.length ? [[a, b, fl.filter(f => f.dir === "out")], [b, a, fl.filter(f => f.dir !== "out")]].filter(g => g[2].length)
