@@ -63,9 +63,13 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
                          "WHERE l.a = ?", (ident,)).fetchall()
         names = R.airline_names({r[3] for r in rows})
         legs, types, cls, terms = defaultdict(list), {}, {}, defaultdict(lambda: defaultdict(set))
+        a = R.airports.by_id[ident]
         for b, cs, o, code, num, route in rows:
             iata = names.get(code, (code, ""))[1]
             s = S.seen(cs)
+            p = R.airports.by_id[b]
+            if R.too_far(s, gc_nm(a[5], a[6], p[5], p[6])):
+                continue
             tl = s[1].most_common() if s else []
             for t, _ in tl:
                 if t not in types:
@@ -82,7 +86,6 @@ def export(R, S, P, web_dir, lines_path, out_dir, web_files=("index.html",)):
         dump(os.path.join(tmp, "data", "a", ident + ".json"), {
             "lately": R.hub(ident, False), "all": R.hub(ident, True),
             "parking": {code: sorted(([t, len(v)] for t, v in ts.items()), key=lambda r: -r[1]) for code, ts in terms.items()}})
-        a = R.airports.by_id[ident]
         out = {}
         for b, fl in legs.items():
             p = R.airports.by_id.get(b)

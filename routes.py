@@ -27,6 +27,12 @@ RECENT_S = 14 * 86400        # a flight seen this recently is flying now; older 
 STRAY_X = 2                  # a leg over twice an airline's usual longest (99th percentile) to an airport it uses once
 STRAY_MIN = 50               # is a mistyped airport code in the data (RYR93VK "RPMW-EDDB" is Podgorica, not Tandag);
                              # airlines with fewer legs than this aren't checked
+# single-aisle and regional airliners: none flies much over 4,700nm (A321XLR, filed as A21N), so a leg longer than
+# SHORT_NM flown only by these types is the route data's mistake, not the airline's (EZY94PL "EDDB-LGE" is 7,231nm)
+SHORT = set("A318 A319 A320 A321 A19N A20N A21N B712 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM "
+            "BCS1 BCS3 E170 E175 E190 E195 E290 E295 CRJ2 CRJ7 CRJ9 CRJX AT43 AT45 AT72 AT75 AT76 DH8A DH8B DH8C DH8D "
+            "SU95 A148 C919 ARJ21 F100 RJ85 RJ1H MD82 MD83 MD87 MD88 MD90".split())
+SHORT_NM = 5000
 FORMAT = "2"                 # bump when build() changes, so an index built the old way is rebuilt at start
 SCHEMA = """
 CREATE TABLE flights (cs TEXT PRIMARY KEY, airline TEXT, num TEXT, route TEXT) WITHOUT ROWID;
@@ -176,6 +182,12 @@ class Routes:
             out.update(c.execute(f"SELECT cs, route FROM flights WHERE cs IN ({','.join('?' * len(ch))})", ch))
         return out
 
+    @staticmethod
+    def too_far(s, nm):
+        """True when every type seen flying the callsign (s = sightings.seen) is a short-range airliner and the leg is
+        longer than any of them can fly"""
+        return bool(s) and nm > SHORT_NM and all(t in SHORT for t in s[1])
+
     # ---- answers for the page ----
     def place(self, ident):
         a = self.airports.by_id[ident]
@@ -194,10 +206,12 @@ class Routes:
         if time.time() - self._index[0] < 600 and self._index[1]:
             return self._index[1]
         recent = self.sightings.recent(time.time() - RECENT_S)
-        lately, c = defaultdict(set), self.con()
+        lately, c, by = defaultdict(set), self.con(), self.airports.by_id
         for ch in chunks(recent):
-            for a, b in c.execute(f"SELECT a, b FROM legs WHERE cs IN ({','.join('?' * len(ch))})", ch):
-                lately[a].add(b)
+            for a, b, cs in c.execute(f"SELECT a, b, cs FROM legs WHERE cs IN ({','.join('?' * len(ch))})", ch):
+                x, y = by[a], by[b]
+                if not self.too_far(self.sightings.seen(cs), gc_nm(x[5], x[6], y[5], y[6])):
+                    lately[a].add(b)
         out = []
         for ident, n in self.dests.items():
             a = self.airports.by_id.get(ident)
@@ -221,8 +235,12 @@ class Routes:
         spokes, all_airlines, hidden = [], Counter(), 0
         for other, fl in by.items():
             al, types, last, out, n = Counter(), Counter(), 0, 0, 0
+            b = self.airports.by_id[other]
+            nm = gc_nm(a[5], a[6], b[5], b[6])
             for cs, o, code in fl:
                 s = seen(cs)
+                if self.too_far(s, nm):
+                    continue
                 if s and s[0] >= cut:
                     last = max(last, s[0])
                     types.update(s[1])
@@ -235,9 +253,8 @@ class Routes:
                 hidden += 1
                 continue
             all_airlines.update(al.keys())
-            b = self.airports.by_id[other]
             spokes.append({"id": b[0], "iata": b[1], "name": b[2], "city": b[3], "country": b[4], "lat": b[5], "lon": b[6],
-                           "nm": round(gc_nm(a[5], a[6], b[5], b[6])), "out": out, "in": n - out,
+                           "nm": round(nm), "out": out, "in": n - out,
                            "airlines": al.most_common(), "types": types.most_common(6), "seen": int(last)})
         names = self.airline_names(all_airlines)
         for s in spokes:
@@ -253,14 +270,17 @@ class Routes:
             return {"error": "unknown airport"}
         rows = self.con().execute("SELECT l.cs, l.out, f.airline, f.num, f.route FROM legs l JOIN flights f ON f.cs = l.cs "
                                   "WHERE l.a = ? AND l.b = ?", (x, y)).fetchall()
+        a, b = self.airports.by_id[x], self.airports.by_id[y]
+        nm = gc_nm(a[5], a[6], b[5], b[6])
         names = self.airline_names({r[2] for r in rows})
         out = []
         for cs, o, code, num, route in rows:
             name, iata = names.get(code, (code, ""))
             s = self.sightings.seen(cs)
+            if self.too_far(s, nm):
+                continue
             out.append({"cs": cs, "flight": (iata + " " + num) if iata and num else "", "airline": code, "name": name,
                         "dir": "out" if o else "in", "route": route.split("-"), "seen": int(s[0]) if s else 0,
                         "types": [[t, n, self.sightings.type_name(t)] for t, n in (s[1].most_common() if s else [])]})
         out.sort(key=lambda f: (not f["seen"], f["dir"] != "out", f["name"], len(f["cs"]), f["cs"]))
-        a, b = self.airports.by_id[x], self.airports.by_id[y]
-        return {"a": self.place(x), "b": self.place(y), "recent_s": RECENT_S, "nm": round(gc_nm(a[5], a[6], b[5], b[6])), "flights": out}
+        return {"a": self.place(x), "b": self.place(y), "recent_s": RECENT_S, "nm": round(nm), "flights": out}
