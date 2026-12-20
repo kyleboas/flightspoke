@@ -24,6 +24,10 @@ URL = "https://codeload.github.com/vradarserver/standing-data/tar.gz/refs/heads/
 UA = {"User-Agent": "hubscope/1 (+https://github.com/kyleboas/flightspoke)"}
 EVERY_S = 24 * 3600
 RECENT_S = 14 * 86400        # a flight seen this recently is flying now; older routes show only with all=1
+STRAY_X = 2                  # a leg over twice an airline's usual longest (99th percentile) to an airport it uses once
+STRAY_MIN = 50               # is a mistyped airport code in the data (RYR93VK "RPMW-EDDB" is Podgorica, not Tandag);
+                             # airlines with fewer legs than this aren't checked
+FORMAT = "2"                 # bump when build() changes, so an index built the old way is rebuilt at start
 SCHEMA = """
 CREATE TABLE flights (cs TEXT PRIMARY KEY, airline TEXT, num TEXT, route TEXT) WITHOUT ROWID;
 CREATE TABLE legs (a TEXT, b TEXT, cs TEXT, out INTEGER);
@@ -43,7 +47,7 @@ class Routes:
         self.airports, self.sightings = airports, sightings
         self.db = os.path.join(state_dir, "routes.sqlite")
         self.local = threading.local()
-        self.loaded, self.version, self.count = 0, "", 0
+        self.loaded, self.version, self.count, self.format = 0, "", 0, ""
         self.dests = {}              # airport -> number of airports it has legs to (all known routes)
         self._index = (0, None)
         if os.path.exists(self.db):
@@ -71,13 +75,14 @@ class Routes:
         finally:
             c.close()
         self.version, self.count, self.dests = meta.get("version", ""), int(meta.get("flights", 0)), dests
+        self.format = meta.get("format", "1")
         self._index = (0, None)
         self.loaded = time.time()
 
     def worker(self):
         while True:
             age = time.time() - (os.path.getmtime(self.db) if os.path.exists(self.db) else 0)
-            if age >= EVERY_S or not self.loaded:
+            if age >= EVERY_S or not self.loaded or self.format != FORMAT:
                 try:
                     with urllib.request.urlopen(urllib.request.Request(URL, headers=UA), timeout=120) as r:
                         raw = r.read()
@@ -125,11 +130,43 @@ class Routes:
             c.close()
             raise ValueError("no routes in the download")
         c.executescript("CREATE INDEX legs_ab ON legs (a, b); CREATE INDEX legs_cs ON legs (cs);")
-        c.executemany("INSERT INTO meta VALUES (?,?)", [("version", time.strftime("%Y-%m-%d", time.gmtime())), ("flights", str(n))])
+        self.drop_strays(c)
+        c.executemany("INSERT INTO meta VALUES (?,?)", [("version", time.strftime("%Y-%m-%d", time.gmtime())), ("flights", str(n)), ("format", FORMAT)])
         c.commit()
         c.execute("VACUUM")
         c.close()
         os.replace(tmp, self.db)
+
+    def drop_strays(self, c):
+        """remove legs far beyond the airline's usual range to an airport only one of its callsigns uses
+        (one airline's legs in memory at a time)"""
+        by, bad = self.airports.by_id, []
+
+        def check(legs):
+            if len(legs) < STRAY_MIN:
+                return
+            ds = sorted(d for d, *_ in legs)
+            cut = ds[int(0.99 * (len(ds) - 1))] * STRAY_X
+            use = defaultdict(set)
+            for _, cs, a, b in legs:
+                use[a].add(cs)
+                use[b].add(cs)
+            bad.extend((cs, a, b) for d, cs, a, b in legs if d > cut and (len(use[a]) == 1 or len(use[b]) == 1))
+
+        cur, legs = None, []
+        for al, cs, a, b in c.execute("SELECT f.airline, l.cs, l.a, l.b FROM legs l JOIN flights f ON f.cs = l.cs "
+                                      "WHERE l.out = 1 ORDER BY f.airline"):
+            if al != cur:
+                check(legs)
+                cur, legs = al, []
+            x, y = by[a], by[b]
+            legs.append((gc_nm(x[5], x[6], y[5], y[6]), cs, a, b))
+        check(legs)
+        c.executemany("DELETE FROM legs WHERE cs = ? AND ((a = ? AND b = ?) OR (b = ? AND a = ?))",
+                      [(cs, a, b, a, b) for cs, a, b in bad])
+        c.execute("DELETE FROM flights WHERE cs NOT IN (SELECT cs FROM legs)")
+        if bad:
+            print(f"hubscope: routes: dropped {len(bad)} stray legs", flush=True)
 
     # ---- for sightings.py ----
     def known(self, callsigns):
