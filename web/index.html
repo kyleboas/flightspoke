@@ -669,10 +669,10 @@ function showLeg(keepScroll) {
       ${extra ? `<div class="sub">${extra}</div>` : ""}
       ${flPark(f)}</div>`;
   };
-  $("sum").innerHTML = `<b>${esc(a.id)} – ${esc(b.id)}</b> <span class="dim">· ${leg.nm.toLocaleString()} nm · ${plural(fl.length, "flight")}</span>`;
+  $("sum").innerHTML = `<b>${esc(a.id)} – ${esc(b.id)}</b> <span class="dim">· ${leg.nm.toLocaleString()}nm · ${plural(fl.length, "flight")}</span>`;
   box.innerHTML = `<button class="x" id="close" title="Close">✕</button>
     <div class="big">${esc(a.id)} – ${esc(b.id)}</div>
-    <div class="dim">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()} nm</div>
+    <div class="dim">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()}nm</div>
     <div style="margin-top:4px">${out} from ${esc(a.id)} · ${fl.length - out} back</div>
     ${parks[0].length || parks[1].length ? `<div style="margin-top:6px">${parkLine(a.id, parks[0])}${parkLine(b.id, parks[1])}</div>` : ""}
     ${tlist.length ? `<div class="chips pick" style="margin-top:6px">${tlist.map(([t, v]) => `<span data-ty="${esc(t)}" class="${legType === t ? "on" : ""}" title="${esc(v[1] ? typeName(v[1]) : t)}${legType === t ? " · tap again for all" : " · show only these"}">${esc(t)}</span>`).join("")}</div>` : ""}
