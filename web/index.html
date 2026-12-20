@@ -468,7 +468,7 @@ function searchIndex(q) {
   return rank.slice(0, 10).map(([, , a]) => [a[0], a[1], a[2], a[3], a[8] || "", a[6]]);
 }
 const ago = t => { if (!t) return ""; const s = Date.now() / 1000 - t;
-  return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min ago" : s < 86400 * 2 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; };
+  return s < 3600 ? Math.max(1, Math.round(s / 60)) + "m ago" : s < 86400 * 2 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
 
 function go(a, b) { const h = "#" + a + (b ? "/" + b : ""); if (location.hash !== h) location.hash = h; else route(); }
 async function route() {
@@ -549,7 +549,7 @@ function flightTime(t, nm) {
   // climb and descent cost extra time over flying the same distance at cruise: more for jets, which climb higher
   const extra = v >= 380 ? 0.3 : v >= 220 ? 0.2 : 0.12;
   const m = Math.round((nm / v + extra) * 60);
-  return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min";
+  return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m";
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
