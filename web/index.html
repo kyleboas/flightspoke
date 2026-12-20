@@ -214,7 +214,7 @@ function visibleSpokes() {
   return lenB == null ? sp : sp.filter(s => inLen(s, lenB));
 }
 // flight length filter: estimated hours in the air, for the picked aircraft type or else the type seen most on the line
-const LENS = [[0, 1, "Under 1 h"], [1, 2, "1–2 h"], [2, 3, "2–3 h"], [3, 5, "3–5 h"], [5, 8, "5–8 h"], [8, 99, "8 h and over"]];
+const LENS = [[0, 1, "Under 1h"], [1, 2, "1–2h"], [2, 3, "2–3h"], [3, 5, "3–5h"], [5, 8, "5–8h"], [8, 99, "8h and over"]];
 let lenB = null;
 function spokeHours(s) {
   const t = legType || (s.types && s.types[0] && s.types[0][0]);
@@ -279,7 +279,7 @@ function drawHub(o) {
   for (const nm of [500, 1000, 2000, 3000, 4000, 6000, 8000]) {
     const r = nm / R_NM * scale; if (r < 40) continue;
     ctx.beginPath(); ctx.arc(o[0], o[1], r, 0, 7); ctx.stroke();
-    ctx.fillText(nm.toLocaleString() + " nm", o[0] + 4, o[1] - r - 3);
+    ctx.fillText(nm.toLocaleString() + "nm", o[0] + 4, o[1] - r - 3);
   }
   const sp = visibleSpokes(), max = Math.max(1, ...sp.map(spokeCount));
   const sel = leg && leg.b.id;
@@ -389,7 +389,7 @@ function tip(h, x, y) {
   if (!h) return hide();
   if (h.spoke) {
     const s = h.spoke, n = spokeCount(s);
-    t.innerHTML = `<b>${esc(s.id)}</b> ${esc(s.city || s.name)} · ${n} flight${n === 1 ? "" : "s"} · ${s.nm.toLocaleString()} nm`;
+    t.innerHTML = `<b>${esc(s.id)}</b> ${esc(s.city || s.name)} · ${n} flight${n === 1 ? "" : "s"} · ${s.nm.toLocaleString()}nm`;
   } else t.innerHTML = `<b>${esc(h.ap[0])}</b> ${esc(h.ap[3] || h.ap[2])} · ${h.ap[7] || h.ap[6]} destinations`;
   t.style.display = "block";
   t.style.left = Math.min(x + 14, innerWidth - t.offsetWidth - 8) + "px"; t.style.top = (y + 14) + "px";
@@ -665,7 +665,7 @@ function showLeg(keepScroll) {
       <b>${esc(f.flight || f.cs)}</b><span class="al">${esc(f.name)}</span><span class="ago">${f.seen ? ago(f.seen) : "not seen"}</span>
       ${f.types.length ? `<div class="sub">${f.types.slice(0, 3).map(([t, , name]) => `<span class="m">${esc(t)}</span>${name ? " " + esc(typeName(name)) : ""}`).join(", ")}</div>` : ""}
       ${(() => { const t = (f.types.find(x => !legType || x[0] === legType) || [])[0], ft = t && flightTime(t, leg.nm);
-        return `<div class="sub"${ft ? ` title="Estimate for the ${esc(t)} at its typical cruise speed (${cruise(t)} kt), climb and descent included; no wind"` : ""}>${ft ? `about <span class="m">${ft}</span> · ` : ""}<span class="m">${leg.nm.toLocaleString()}</span> nm</div>`; })()}
+        return `<div class="sub"${ft ? ` title="Estimate for the ${esc(t)} at its typical cruise speed (${cruise(t)}kt), climb and descent included; no wind"` : ""}>${ft ? `about <span class="m">${ft}</span> · ` : ""}<span class="m">${leg.nm.toLocaleString()}</span>nm</div>`; })()}
       ${extra ? `<div class="sub">${extra}</div>` : ""}
       ${flPark(f)}</div>`;
   };
