@@ -262,9 +262,20 @@ function draw() {
   }
   if (hub) drawHub(o); else drawIndex();
 }
+// ---- labels: placed by real text boxes, busiest first; labels shown last frame keep their spot so panning doesn't flicker ----
+let shownLabels = new Set();
+function placeLabels(items) {            // items: [{key, x, y, text, font, color, force}], busiest first
+  const boxes = [], next = new Set();
+  const fits = b => !boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const box = it => { ctx.font = it.font; const w = ctx.measureText(it.text).width; return [it.x - 1, it.y - 11, it.x + w + 3, it.y + 3]; };
+  const take = it => { const b = box(it); if (!it.force && !fits(b)) return; boxes.push(b); next.add(it.key); ctx.fillStyle = it.color; ctx.fillText(it.text, it.x, it.y); };
+  for (const it of items) if (it.force) take(it);
+  for (const it of items) if (!it.force && shownLabels.has(it.key)) take(it);
+  for (const it of items) if (!it.force && !shownLabels.has(it.key) && !next.has(it.key)) take(it);
+  shownLabels = next;
+}
 function drawIndex() {
   const top = index.length ? index[0][7] || index[0][6] : 1;
-  const taken = new Set();
   for (let i = index.length - 1; i >= 0; i--) {
     const a = index[i], n = a[7] || (index[0][7] ? 0 : a[6]);
     if (!n) continue;
@@ -274,14 +285,13 @@ function drawIndex() {
     ctx.fillStyle = hover && hover.ap === a ? "#ff9f0a" : "rgba(79,179,255,.55)";
     ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
   }
-  ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.fillStyle = "#9a9a9a";
+  const items = [];
   for (const a of index) {                    // labels, busiest first, where there's room
     const n = a[7] || (index[0][7] ? 0 : a[6]); if (!n) break;
     const p = proj(a[4], a[5]); if (p[2] > 3.1 || p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H) continue;
-    const key = Math.round(p[0] / 70) + "," + Math.round(p[1] / 22);
-    if (taken.has(key)) continue; taken.add(key);
-    ctx.fillText(a[0], p[0] + 6, p[1] - 5);
+    items.push({ key: a[0], x: p[0] + 6, y: p[1] - 5, text: a[0], font: "11px ui-monospace, Menlo, monospace", color: "#9a9a9a" });
   }
+  placeLabels(items);
 }
 function drawHub(o) {
   // distance rings: true distances in this projection
@@ -312,17 +322,16 @@ function drawHub(o) {
     ctx.font = "600 " + "11px ui-monospace, Menlo, monospace"; ctx.fillText(leg.b.id, p[0] + 5, p[1] - 5);
   }
   ctx.setLineDash([]);
-  const taken = new Set();
-  const order = [...sp].sort((a, b) => spokeCount(b) - spokeCount(a));
+  const order = [...sp].sort((a, b) => spokeCount(b) - spokeCount(a)), items = [];
   for (const s of order) {
     const p = proj(s.lat, s.lon), isSel = s.id === sel;
     ctx.fillStyle = isSel ? "#fff" : "#d0d0d0";
     ctx.beginPath(); ctx.arc(p[0], p[1], isSel ? 4 : 2.6, 0, 7); ctx.fill();
-    const key = Math.round(p[0] / 44) + "," + Math.round(p[1] / 18);
-    if (!isSel && taken.has(key)) continue; taken.add(key);
-    ctx.fillStyle = isSel ? "#fff" : "#9a9a9a"; ctx.font = (isSel ? "600 " : "") + "11px ui-monospace, Menlo, monospace";
-    ctx.fillText(s.id, p[0] + 5, p[1] - 5);
+    if (!isSel && (p[2] > 3.1 || p[0] < -40 || p[1] < -10 || p[0] > W + 10 || p[1] > H + 20)) continue;
+    items.push({ key: s.id, x: p[0] + 5, y: p[1] - 5, text: s.id, force: isSel, color: isSel ? "#fff" : "#9a9a9a", font: (isSel ? "600 " : "") + "11px ui-monospace, Menlo, monospace" });
   }
+  items.push({ key: hub.hub.id, x: o[0] + 9, y: o[1] + 16, text: hub.hub.id, force: true, color: "rgba(0,0,0,0)", font: "600 12px ui-monospace, Menlo, monospace" });
+  placeLabels(items);
   ctx.fillStyle = "#ff9f0a"; ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, 7); ctx.fill();
   ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = "#ff9f0a"; ctx.font = "600 12px ui-monospace, Menlo, monospace";
