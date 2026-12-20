@@ -136,7 +136,12 @@ def push(site_dir, git_dir, remote, branch="site"):
         with open(os.path.join(git_dir, "info", "exclude"), "a") as f:
             f.write(".*\n")
     t0 = time.time()
+    # Workers Builds checks the branch out with its .git and uploads the whole folder as assets: once the pack passed
+    # 25 MiB every build failed ("Asset too large"). .assetsignore keeps .git out; force-added because of the ".*" exclude
+    with open(os.path.join(site_dir, ".assetsignore"), "w") as f:
+        f.write(".git\n.assetsignore\n")
     git("add", "-A", ".")
+    git("add", "-f", ".assetsignore")
     tree = git("write-tree")
     try:
         if git("rev-parse", f"refs/heads/{branch}^{{tree}}") == tree:
