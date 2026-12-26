@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"WON":"Wings Air"},"types":{"AT76":"ATR-72-600"},"cls":{"AT76":"L2TM"},"legs":{"WIDD":{"nm":148,"flights":[["WON1229","IW 1229","WON",1,"WIDL-WIDD",1797842390,[["AT76",8]],[[],[]],0],["WON1228","IW 1228","WON",0,"WIDD-WIDL",1797841895,[["AT76",11]],[[],[]],0]]}}}

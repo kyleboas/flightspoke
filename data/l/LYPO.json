@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"WZZ":"Wizz Air"},"types":{"A21N":"AIRBUS A-321neo"},"cls":{"A21N":"L2JM"},"legs":{"ESMS":{"nm":820,"flights":[["WZZ4027","W6 4027","WZZ",1,"LYPO-ESMS",1798184097,[["A21N",12]],[[],[]],0]]}}}

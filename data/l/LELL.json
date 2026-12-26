@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EAX":"Eastern Air Executive"},"types":{"P06T":"TECNAM P-2006T"},"cls":{"P06T":"L2PL"},"legs":{"LECH":{"nm":121,"flights":[["EAX3N","","EAX",0,"LECH-LELL",1798025201,[["P06T",3]],[[],[]],0]]}}}

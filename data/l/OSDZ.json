@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"NGN":"LEAV Aviation"},"types":{"A320":"AIRBUS A-320"},"cls":{"A320":"L2JM"},"legs":{"EDDK":{"nm":1703,"flights":[["NGN480","KK 480","NGN",0,"EDDK-OSDZ",1798030255,[["A320",2]],[[],[]],0]]}}}

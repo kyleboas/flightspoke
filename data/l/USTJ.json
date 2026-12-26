@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"UVT":"Auvia Air"},"types":{},"cls":{},"legs":{"UNNT":{"nm":505,"flights":[["UVT206","","UVT",0,"UUDD-UNNT-USTJ",0,[],[[],[]],0]]},"UUDD":{"nm":1006,"flights":[["UVT203","","UVT",0,"UUDD-USTJ",0,[],[[],[]],0]]}}}

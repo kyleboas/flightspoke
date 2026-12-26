@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"RRR":"Royal Air Force"},"types":{},"cls":{},"legs":{"LCRA":{"nm":1864,"flights":[["RRR6403","","RRR",0,"LCRA-EGXE",0,[],[[],[]],0]]},"LXGB":{"nm":1101,"flights":[["RRR6400","","RRR",1,"EGXE-LXGB",0,[],[[],[]],0],["RRR6401","","RRR",0,"LXGB-EGXE",0,[],[[],[]],0]]}}}

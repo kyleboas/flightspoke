@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"NSE":"SATENA"},"types":{"AT76":"ATR-72-600"},"cls":{"AT76":"L2TM"},"legs":{"SKBG":{"nm":80,"flights":[["NSE8924","9R 8924","NSE",1,"SKSA-SKBG",0,[],[[],[]],0]]},"SKBO":{"nm":192,"flights":[["NSE8752","9R 8752","NSE",0,"SKBO-SKSA",1797939198,[["AT76",1]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BRG":"Bering Air"},"types":{"C208":"CESSNA 208 Caravan"},"cls":{"C208":"L1TL"},"legs":{"PAOT":{"nm":49,"flights":[["BRG641","8E 641","BRG",1,"PAOT-PADE-PAOT",1798141873,[["C208",20]],[[],[]],0],["BRG641","8E 641","BRG",0,"PAOT-PADE-PAOT",1798141873,[["C208",20]],[[],[]],0]]}}}

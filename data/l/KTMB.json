@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"TWY":"Solairus Aviation"},"types":{"GLEX":"BOMBARDIER BD-700 Global 6000/6500"},"cls":{"GLEX":"L2JM"},"legs":{"MYEH":{"nm":203,"flights":[["TWY312","","TWY",1,"KTMB-MYEH-KTMB",1797194241,[["GLEX",3]],[[],[]],0],["TWY312","","TWY",0,"KTMB-MYEH-KTMB",1797194241,[["GLEX",3]],[[],[]],0]]}}}

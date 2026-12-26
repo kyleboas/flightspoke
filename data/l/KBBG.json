@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SCX":"Sun Country Airlines"},"types":{},"cls":{},"legs":{"KMSP":{"nm":501,"flights":[["SCX1960","SY 1960","SCX",1,"KBBG-KMSP",0,[],[[],[]],0],["SCX1959","SY 1959","SCX",0,"KMSP-KBBG",0,[],[[],[]],0]]}}}

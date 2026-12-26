@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LCT":"Link Conexion Aerea"},"types":{},"cls":{},"legs":{"MNMG":{"nm":182,"flights":[["LCT143","","LCT",1,"MNCI-MNMG",0,[],[[],[]],0],["LCT143A","","LCT",1,"MNCI-MNMG",0,[],[[],[]],0],["LCT142A","","LCT",0,"MNMG-MNCI",0,[],[[],[]],0]]}}}

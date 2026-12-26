@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"VTA":"Air Tahiti"},"types":{},"cls":{},"legs":{"NTAA":{"nm":355,"flights":[["VTA937","VT 937","VTA",1,"NTAA-NTAR-NTAM-NTAA",0,[],[[],[]],0]]},"NTAR":{"nm":81,"flights":[["VTA937","VT 937","VTA",0,"NTAA-NTAR-NTAM-NTAA",0,[],[[],[]],0]]}}}

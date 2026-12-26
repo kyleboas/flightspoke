@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"QLK":"QantasLink","SKP":"Skytrans Airlines"},"types":{},"cls":{},"legs":{"YBBN":{"nm":161,"flights":[["QLK537D","QF 537D","QLK",1,"YMLS-YBBN",0,[],[[],[]],0],["SKP754","QN 754","SKP",1,"YMLS-YBBN",0,[],[[],[]],0],["QLK536D","QF 536D","QLK",0,"YBBN-YMLS",0,[],[[],[]],0]]}}}

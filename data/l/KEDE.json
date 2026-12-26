@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"MRA":"Martinaire"},"types":{},"cls":{},"legs":{"KRDU":{"nm":108,"flights":[["MRA703","","MRA",1,"KRDU-KEDE-KRDU",0,[],[[],[]],0],["MRA703","","MRA",0,"KRDU-KEDE-KRDU",0,[],[[],[]],0]]}}}

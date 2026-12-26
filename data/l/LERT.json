@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"GTI":"Atlas Air"},"types":{},"cls":{},"legs":{"KNGU":{"nm":3281,"flights":[["GTI120","5Y 120","GTI",0,"KNGU-LERT",0,[],[[],[]],0]]},"KPSM":{"nm":2923,"flights":[["GTI501","5Y 501","GTI",1,"LERT-KPSM",0,[],[[],[]],0]]}}}

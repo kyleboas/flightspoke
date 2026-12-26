@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LBQ":"Quest Diagnostics"},"types":{"PC12":"PILATUS PC-12"},"cls":{"PC12":"L1TL"},"legs":{"KLZU":{"nm":77,"flights":[["LBQ800","","LBQ",1,"KLZU-KHQU-KLZU",1798050702,[["PC12",9]],[[],[]],0],["LBQ800","","LBQ",0,"KLZU-KHQU-KLZU",1798050702,[["PC12",9]],[[],[]],0]]}}}

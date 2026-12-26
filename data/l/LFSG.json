@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EDW":"Edelweiss Air"},"types":{"A320":"AIRBUS A-320"},"cls":{"A320":"L2JM"},"legs":{"LSZH":{"nm":113,"flights":[["EDW9203","WK 9203","EDW",1,"LFSG-LSZH",1797432337,[["A320",1]],[[],[]],0],["EDW9200","WK 9200","EDW",0,"LSZH-LFSG",1797418986,[["A320",1]],[[],[]],0]]}}}

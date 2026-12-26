@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LPE":"LAN Peru"},"types":{"A319":"AIRBUS A-319"},"cls":{"A319":"L2JM"},"legs":{"SPJC":{"nm":163,"flights":[["LPE2060","LP 2060","LPE",1,"SPHZ-SPJC",1798213875,[["A319",17]],[[],[]],0],["LPE2059","LP 2059","LPE",0,"SPJC-SPHZ",1798206035,[["A319",18]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CWA":"Canadian Western Airlines"},"types":{"BE20":"BEECH 200 Super King Air"},"cls":{"BE20":"L2TM"},"legs":{"CYZH":{"nm":58,"flights":[["CWA921","W2 921","CWA",0,"CYEG-CYZH-CZHP",1798238278,[["BE20",59]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"JAF":"TUI fly Belgium","TVF":"Transavia France"},"types":{},"cls":{},"legs":{"EHRD":{"nm":2894,"flights":[["JAF2647","TB 2647","JAF",1,"FKKI-EHRD",0,[],[[],[]],0]]},"LFPO":{"nm":2727,"flights":[["TVF29JP","TO 29JP","TVF",1,"FKKI-LFPO",0,[],[[],[]],0]]}}}

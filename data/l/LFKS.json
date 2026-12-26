@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CSH":"Shanghai Airlines"},"types":{},"cls":{},"legs":{"LFPG":{"nm":514,"flights":[["CSH1079","FM 1079","CSH",0,"LFPG-LFKS",0,[],[[],[]],0]]},"LFPO":{"nm":505,"flights":[["CSH1275","FM 1275","CSH",0,"LFPO-LFKS",0,[],[[],[]],0]]}}}

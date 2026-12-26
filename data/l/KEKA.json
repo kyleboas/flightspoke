@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BXR":"Redding Aero Enterprises"},"types":{"C208":"CESSNA 208 Caravan"},"cls":{"C208":"L1TL"},"legs":{"KUKI":{"nm":109,"flights":[["BXR1965","","BXR",1,"KEKA-KUKI-KMHR",1798077728,[["C208",11]],[[],[]],0]]}}}

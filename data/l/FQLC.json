@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LAM":"Linhas A\u00e9reas de Mo\u00e7ambique"},"types":{},"cls":{},"legs":{"FQNP":{"nm":258,"flights":[["LAM191","TM 191","LAM",1,"FQLC-FQNP-FQMA",0,[],[[],[]],0],["LAM190","TM 190","LAM",0,"FQMA-FQNP-FQLC",0,[],[[],[]],0]]}}}

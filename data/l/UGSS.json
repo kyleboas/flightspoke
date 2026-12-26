@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"NWS":"Nordwind"},"types":{},"cls":{},"legs":{"UWWW":{"nm":733,"flights":[["NWS1286","N4 1286","NWS",1,"UGSS-UWWW",0,[],[[],[]],0],["NWS1285","N4 1285","NWS",0,"UWWW-UGSS",0,[],[[],[]],0]]}}}

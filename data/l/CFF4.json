@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"TOM":"TUI Airways"},"types":{},"cls":{},"legs":{"GCTS":{"nm":4165,"flights":[["TOM140","BY 140","TOM",1,"CFF4-GCTS",0,[],[[],[]],0]]},"LGZA":{"nm":4281,"flights":[["TOM2JT","BY 2JT","TOM",0,"LGZA-CFF4",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AZU":"Azul Linhas A\u00e9reas Brasileiras"},"types":{"E295":"EMBRAER ERJ-190-400"},"cls":{"E295":"L2JM"},"legs":{"SBRF":{"nm":212,"flights":[["AZU4047","AD 4047","AZU",1,"SBUF-SBRF",1797797463,[["E295",3]],[[],[]],0],["AZU5276","AD 5276","AZU",1,"SBUF-SBRF",0,[],[[],[]],0]]}}}

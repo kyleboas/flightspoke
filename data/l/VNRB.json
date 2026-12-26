@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BHA":"Buddha Air"},"types":{"AT75":"ATR-72-500"},"cls":{"AT75":"L2TM"},"legs":{"VNKT":{"nm":102,"flights":[["BHA172","U4 172","BHA",1,"VNRB-VNKT",1798189020,[["AT75",15]],[[],[]],0],["BHA171","U4 171","BHA",0,"VNKT-VNRB",1798187883,[["AT75",14]],[[],[]],0]]}}}

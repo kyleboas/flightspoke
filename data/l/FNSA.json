@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"DTA":"TAAG Angola Airlines"},"types":{"DH8D":"DE HAVILLAND DHC-8-400 Dash 8"},"cls":{"DH8D":"L2TM"},"legs":{"FNBJ":{"nm":412,"flights":[["DTA230","DT 230","DTA",0,"FNBJ-FNSA",1798179829,[["DH8D",9]],[[],[]],0],["DTA231","DT 231","DTA",1,"FNSA-FNBJ",0,[],[[],[]],0]]}}}

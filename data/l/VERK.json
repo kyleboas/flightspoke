@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"IGO":"IndiGo Airlines","LLR":"Alliance Air"},"types":{"AT76":"ATR-72-600"},"cls":{"AT76":"L2TM"},"legs":{"VECC":{"nm":203,"flights":[["IGO7406","6E 7406","IGO",1,"VERK-VECC",1798180072,[["AT76",19]],[[],[]],0],["LLR744","9I 744","LLR",1,"VERK-VECC",0,[],[[],[]],0]]}}}

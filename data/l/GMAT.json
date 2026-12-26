@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"RAM":"Royal Air Maroc"},"types":{"AT76":"ATR-72-600"},"cls":{"AT76":"L2TM"},"legs":{"GMMN":{"nm":348,"flights":[["RAM1431","AT 1431","RAM",1,"GMAT-GMMN",1798214962,[["AT76",11]],[[],[]],0],["RAM1430","AT 1430","RAM",0,"GMMN-GMAT",1797845240,[["AT76",4]],[[],[]],0]]}}}

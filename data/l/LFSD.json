@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BEL":"Brussels Airlines","CFE":"BA CityFlyer"},"types":{},"cls":{},"legs":{"EGPF":{"nm":626,"flights":[["CFE2TP","CJ 2TP","CFE",1,"LFSD-EGPF",0,[],[[],[]],0]]},"LFKF":{"nm":386,"flights":[["BEL1024","SN 1024","BEL",1,"LFSD-LFKF",0,[],[[],[]],0]]}}}

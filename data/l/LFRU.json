@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CDG":"Shandong Airlines"},"types":{},"cls":{},"legs":{"ZBTJ":{"nm":4683,"flights":[["CDG2245","SC 2245","CDG",1,"LFRU-ZBTJ-ZLIC",0,[],[[],[]],0],["CDG2246","SC 2246","CDG",0,"ZLIC-ZBTJ-LFRU",0,[],[[],[]],0]]}}}

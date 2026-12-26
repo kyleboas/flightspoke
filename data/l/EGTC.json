@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EXM":"United Kingdom Civil Aviation Authority"},"types":{},"cls":{},"legs":{"EGTK":{"nm":30,"flights":[["EXM63","","EXM",1,"EGTK-EGTC-EGTK",0,[],[[],[]],0],["EXM63","","EXM",0,"EGTK-EGTC-EGTK",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ARG":"Aerol\u00edneas Argentinas"},"types":{"E190":"EMBRAER ERJ-190-100"},"cls":{"E190":"L2JM"},"legs":{"SABE":{"nm":437,"flights":[["ARG1629","AR 1629","ARG",1,"SAVV-SABE",1798241534,[["E190",6]],[[],[]],0],["ARG1628","AR 1628","ARG",0,"SABE-SAVV",1798235467,[["E190",3]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BLX":"TUIfly Nordic","NFA":"North Flying"},"types":{},"cls":{},"legs":{"ESSV":{"nm":147,"flights":[["NFA123","M3 123","NFA",0,"ESSV-ESGR",0,[],[[],[]],0]]},"LBBG":{"nm":1080,"flights":[["BLX64","6B 64","BLX",0,"LBBG-ESGR",0,[],[[],[]],0]]}}}

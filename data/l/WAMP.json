@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AWQ":"Indonesia AirAsia"},"types":{"A320":"AIRBUS A-320"},"cls":{"A320":"L2JM"},"legs":{"WIII":{"nm":948,"flights":[["AWQ951","QZ 951","AWQ",1,"WAMP-WIII",1797306190,[["A320",2]],[[],[]],0],["AWQ950","QZ 950","AWQ",0,"WIII-WAMP",1797287862,[["A320",2]],[[],[]],0]]}}}

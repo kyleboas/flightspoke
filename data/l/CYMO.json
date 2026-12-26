@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"PVL":"PAL Airlines (Canada)"},"types":{"DH8A":"DE HAVILLAND DHC-8-100 Dash 8"},"cls":{"DH8A":"L2TM"},"legs":{"CYKF":{"nm":470,"flights":[["PVL3104","PB 3104","PVL",1,"CYMO-CYKF",1797462759,[["DH8A",2]],[[],[]],0]]}}}

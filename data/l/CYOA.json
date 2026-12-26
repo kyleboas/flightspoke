@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SUT":"Sistemas Aeronauuticos 2000"},"types":{"RJ1H":"AVRO RJ-100 Avroliner"},"cls":{"RJ1H":"L4JM"},"legs":{"CYYC":{"nm":822,"flights":[["SUT8651","","SUT",0,"CYYC-CYOA",1798070069,[["RJ1H",1]],[[],[]],0]]}}}

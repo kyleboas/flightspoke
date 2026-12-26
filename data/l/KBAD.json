@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"GTI":"Atlas Air","GWY":"USA3000 Airlines"},"types":{},"cls":{},"legs":{"CYYC":{"nm":1432,"flights":[["GTI8141","5Y 8141","GTI",1,"KBAD-CYYC",0,[],[[],[]],0]]},"KPHL":{"nm":994,"flights":[["GWY7010","U5 7010","GWY",1,"KBAD-KPHL",0,[],[[],[]],0]]}}}

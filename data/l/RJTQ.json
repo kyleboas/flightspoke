@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ANA":"All Nippon Airways"},"types":{},"cls":{},"legs":{"RJTT":{"nm":89,"flights":[["ANA1850","NH 1850","ANA",1,"RJTQ-RJTT",0,[],[[],[]],0],["ANA1849","NH 1849","ANA",0,"RJTT-RJTQ",0,[],[[],[]],0]]}}}

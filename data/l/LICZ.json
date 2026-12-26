@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"UPS":"United Parcel Service"},"types":{},"cls":{},"legs":{"OBBI":{"nm":1927,"flights":[["UPS1551","5X 1551","UPS",1,"LICZ-OBBI",0,[],[[],[]],0],["UPS1552","5X 1552","UPS",0,"OBBI-LICZ",0,[],[[],[]],0]]}}}

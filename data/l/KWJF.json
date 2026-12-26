@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AMF":"Ameriflight"},"types":{"BE99":"BEECH 99 Airliner"},"cls":{"BE99":"L2TL"},"legs":{"KONT":{"nm":51,"flights":[["AMF1901","A8 1901","AMF",1,"KWJF-KONT",1798165044,[["BE99",15]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"GTI":"Atlas Air"},"types":{},"cls":{},"legs":{"EDFH":{"nm":4033,"flights":[["GTI8058","5Y 8058","GTI",1,"KLSF-EDFH",0,[],[[],[]],0],["GTI8820","5Y 8820","GTI",1,"KBWI-KLSF-EDFH",0,[],[[],[]],0]]},"KBWI":{"nm":577,"flights":[["GTI8820","5Y 8820","GTI",0,"KBWI-KLSF-EDFH",0,[],[[],[]],0]]}}}

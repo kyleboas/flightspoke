@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SJV":"Super Air Jet"},"types":{"A320":"AIRBUS A-320"},"cls":{"A320":"L2JM"},"legs":{"WIII":{"nm":330,"flights":[["SJV357","IU 357","SJV",1,"WARD-WIII",1798181709,[["A320",15]],[[],[]],0],["SJV356","IU 356","SJV",0,"WIII-WARD",1798178855,[["A320",15]],[[],[]],0]]}}}

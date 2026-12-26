@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"MSR":"Egyptair"},"types":{},"cls":{},"legs":{"EKCH":{"nm":1725,"flights":[["MSR5066","MS 5066","MSR",0,"EKCH-HEAR-HECA",0,[],[[],[]],0]]},"HECA":{"nm":138,"flights":[["MSR5066","MS 5066","MSR",1,"EKCH-HEAR-HECA",0,[],[[],[]],0]]}}}

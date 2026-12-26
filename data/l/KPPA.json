@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AMF":"Ameriflight"},"types":{"B190":"BEECH 1900"},"cls":{"B190":"L2TM"},"legs":{"KLBB":{"nm":124,"flights":[["AMF1722","A8 1722","AMF",0,"KLBB-KPPA",1797604405,[["B190",9]],[[],[]],0],["AMF1792","A8 1792","AMF",0,"KLBB-KPPA",0,[],[[],[]],0]]}}}

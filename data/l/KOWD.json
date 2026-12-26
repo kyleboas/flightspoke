@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"KAP":"Cape Air","UPA":"Air Foyle"},"types":{},"cls":{},"legs":{"KACK":{"nm":75,"flights":[["KAP1300","9K 1300","KAP",0,"KACK-KOWD",0,[],[[],[]],0]]},"TKPN":{"nm":1563,"flights":[["UPA92","","UPA",1,"KOWD-TKPN",0,[],[[],[]],0]]}}}

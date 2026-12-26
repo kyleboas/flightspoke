@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ETH":"Ethiopian Airlines"},"types":{},"cls":{},"legs":{"HAJJ":{"nm":208,"flights":[["ETH201","ET 201","ETH",1,"HAGO-HAJJ-HADR-HAAB",0,[],[[],[]],0],["ETH211","ET 211","ETH",1,"HAGO-HAJJ-HAAB",0,[],[[],[]],0],["ETH210","ET 210","ETH",0,"HAAB-HAJJ-HAGO",0,[],[[],[]],0]]}}}

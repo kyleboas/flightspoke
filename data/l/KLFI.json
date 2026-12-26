@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"GTI":"Atlas Air"},"types":{"B748":"BOEING 747-8","B744":"BOEING 747-400"},"cls":{"B748":"L4JH","B744":"L4JH"},"legs":{"EDFH":{"nm":3528,"flights":[["GTI8036","5Y 8036","GTI",1,"KLFI-EDFH",1797987915,[["B748",4],["B744",3]],[[],[]],0]]}}}

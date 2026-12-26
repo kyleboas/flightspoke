@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"WST":"Western Air"},"types":{"E145":"EMBRAER ERJ-145"},"cls":{"E145":"L2JM"},"legs":{"MYNN":{"nm":118,"flights":[["WST403","","WST",1,"MYCB-MYNN",1797722369,[["E145",2]],[[],[]],0]]}}}

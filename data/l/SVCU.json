@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ALV":"Aeropostal Alas de Venezuela"},"types":{},"cls":{},"legs":{"SVMI":{"nm":169,"flights":[["ALV335","VH 335","ALV",1,"SVCU-SVMI",0,[],[[],[]],0],["ALV334","VH 334","ALV",0,"SVMI-SVCU",0,[],[[],[]],0]]}}}

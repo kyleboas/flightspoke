@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"WUK":"Wizz Air UK"},"types":{},"cls":{},"legs":{"EGGW":{"nm":4479,"flights":[["WUK3989","W9 3989","WUK",1,"KSVC-EGGW",0,[],[[],[]],0],["WUK10CG","W9 10CG","WUK",0,"EGGW-KSVC",0,[],[[],[]],0]]}}}

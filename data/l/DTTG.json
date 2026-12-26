@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"TUX":"TunisAir Express","TVF":"Transavia France"},"types":{},"cls":{},"legs":{"DTTA":{"nm":188,"flights":[["TUX207","UG 207","TUX",1,"DTTG-DTTA",0,[],[[],[]],0]]},"LFPO":{"nm":962,"flights":[["TVF8706","TO 8706","TVF",0,"LFPO-DTTG",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SUB":"Suburban Air Freight"},"types":{"B190":"BEECH 1900"},"cls":{"B190":"L2TM"},"legs":{"KSUS":{"nm":430,"flights":[["SUB45","","SUB",1,"KCCO-KSUS",1798082781,[["B190",19]],[[],[]],0]]}}}

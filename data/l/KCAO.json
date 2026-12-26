@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"MSC":"Air Cairo"},"types":{"A20N":"AIRBUS A-320neo"},"cls":{"A20N":"L2JM"},"legs":{"LEMD":{"nm":4414,"flights":[["MSC3109","SM 3109","MSC",1,"KCAO-LEMD",1797680939,[["A20N",2]],[[],[["Terminal 1","",1]]],0]]}}}

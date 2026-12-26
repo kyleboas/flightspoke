@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AAL":"American Airlines","GTI":"Atlas Air"},"types":{},"cls":{},"legs":{"KCVG":{"nm":548,"flights":[["GTI6306","5Y 6306","GTI",1,"KVQQ-KCVG",0,[],[[],[]],0]]},"KPIT":{"nm":622,"flights":[["AAL9822","AA 9822","AAL",0,"EDHI-KPIT-KVQQ",0,[],[[],[]],0]]}}}

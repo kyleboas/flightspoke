@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"RER":"Servicio A\u00e9reo Regional Regair"},"types":{},"cls":{},"legs":{"SEQM":{"nm":222,"flights":[["RER850","6G 850","RER",1,"SERO-SEQM",0,[],[[],[]],0],["RER851","6G 851","RER",0,"SEQM-SERO",0,[],[[],[]],0],["RER853","6G 853","RER",0,"SEQM-SERO",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"JAL":"Japan Airlines"},"types":{"E170":"EMBRAER ERJ-170-100"},"cls":{"E170":"L2JM"},"legs":{"RJOO":{"nm":133,"flights":[["JAL2332","JL 2332","JAL",1,"RJNO-RJOO",1798176625,[["E170",20]],[[],[]],0],["JAL2331","JL 2331","JAL",0,"RJOO-RJNO",1798175875,[["E170",21]],[[],[]],0]]}}}

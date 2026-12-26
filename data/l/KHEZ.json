@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SKW":"SkyWest Airlines"},"types":{"CRJ2":"BOMBARDIER Regional Jet CRJ-200"},"cls":{"CRJ2":"L2JM"},"legs":{"KIAH":{"nm":230,"flights":[["SKW5139","OO 5139","SKW",0,"KIAH-KHEZ",1798232635,[["CRJ2",15]],[[],[]],0],["SKW441M","OO 441M","SKW",0,"KIAH-KHEZ",0,[],[[],[]],0]]}}}

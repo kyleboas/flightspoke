@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SUB":"Suburban Air Freight"},"types":{"B190":"BEECH 1900"},"cls":{"B190":"L2TM"},"legs":{"KCLT":{"nm":401,"flights":[["SUB8903","","SUB",0,"KSUS-KFTY-KCLT-KORL",1798088757,[["B190",12]],[[],[]],0]]}}}

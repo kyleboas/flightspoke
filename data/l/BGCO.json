@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"FNA":"Norlandair"},"types":{"BE20":"BEECH 200 Super King Air"},"cls":{"BE20":"L2TM"},"legs":{"BIRK":{"nm":397,"flights":[["FNA514","","FNA",1,"BGCO-BIRK",1798030251,[["BE20",8]],[[],[["Reykjav\u00edk Domestic Airport","",4]]],0]]}}}

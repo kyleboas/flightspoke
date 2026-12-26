@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LYM":"Key Lime Air"},"types":{"SW4":"SWEARINGEN Metro"},"cls":{"SW4":"L2TM"},"legs":{"KDEN":{"nm":157,"flights":[["LYM4120","","LYM",1,"KAIA-KDEN",1798152314,[["SW4",1]],[[],[]],0]]}}}

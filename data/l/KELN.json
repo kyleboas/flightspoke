@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AMF":"Ameriflight"},"types":{},"cls":{},"legs":{"KGEG":{"nm":127,"flights":[["AMF5207","A8 5207","AMF",1,"KGEG-KELN-KGEG",0,[],[[],[]],0],["AMF5207","A8 5207","AMF",0,"KGEG-KELN-KGEG",0,[],[[],[]],0]]}}}

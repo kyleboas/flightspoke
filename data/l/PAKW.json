@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EXP":"Business Express Delivery"},"types":{"PC12":"PILATUS PC-12"},"cls":{"PC12":"L1TL"},"legs":{"PAJN":{"nm":174,"flights":[["EXP807","","EXP",0,"PAJN-PAKW",1798150524,[["PC12",8]],[[],[["Passenger Terminal","gate 3",1],["Passenger Terminal","gate 2",1]]],0]]}}}

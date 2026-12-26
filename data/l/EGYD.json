@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CWL":"Cranwell Flying Training Unit"},"types":{},"cls":{},"legs":{"EGFF":{"nm":143,"flights":[["CWL92","","CWL",1,"EGYD-EGFF",0,[],[[],[]],0],["CWL93","","CWL",1,"EGYD-EGFF",0,[],[[],[]],0]]},"EGNV":{"nm":95,"flights":[["CWL98","","CWL",1,"EGYD-EGNV",0,[],[[],[]],0]]}}}

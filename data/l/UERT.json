@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ITX":"Imair Airlines"},"types":{},"cls":{},"legs":{"UNNT":{"nm":999,"flights":[["ITX900","IK 900","ITX",1,"UERT-UNNT",0,[],[[],[]],0],["ITX899","IK 899","ITX",0,"UNNT-UERT",0,[],[[],[]],0]]}}}

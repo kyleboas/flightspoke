@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CFS":"Empire Airlines"},"types":{"C208":"CESSNA 208 Caravan"},"cls":{"C208":"L1TL"},"legs":{"KSEA":{"nm":62,"flights":[["CFS7511","EM 7511","CFS",1,"KBVS-KSEA",1798163627,[["C208",17]],[[],[]],0]]}}}

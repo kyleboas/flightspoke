@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CAT":"Copenhagen Air Taxi"},"types":{"BN2P":"BRITTEN-NORMAN BN-2 Islander"},"cls":{"BN2P":"L2PL"},"legs":{"EKRK":{"nm":108,"flights":[["CAT111","","CAT",1,"EKLS-EKRK",1797677027,[["BN2P",1]],[[],[]],0],["CAT123","","CAT",1,"EKLS-EKRK",0,[],[[],[]],0]]}}}

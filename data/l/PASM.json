@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"RVF":"Ravn Alaska"},"types":{},"cls":{},"legs":{"PANC":{"nm":383,"flights":[["RVF261","7H 261","RVF",1,"PASM-PANC",0,[],[[],[]],0],["RVF216","7H 216","RVF",0,"PANC-PASM",0,[],[[],[]],0],["RVF260","7H 260","RVF",0,"PANC-PASM",0,[],[[],[]],0]]}}}

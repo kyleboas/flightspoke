@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"UAL":"United Airlines"},"types":{},"cls":{},"legs":{"KFLL":{"nm":212,"flights":[["UAL4018","UA 4018","UAL",1,"KFLL-MYEM-KFLL",0,[],[[],[]],0],["UAL4018","UA 4018","UAL",0,"KFLL-MYEM-KFLL",0,[],[[],[]],0]]}}}

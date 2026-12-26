@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"TWY":"Solairus Aviation"},"types":{"GLF5":"GULFSTREAM 5"},"cls":{"GLF5":"L2JM"},"legs":{"KHPN":{"nm":135,"flights":[["TWY54","","TWY",1,"KHPN-KVGC-KHPN",1797889210,[["GLF5",2]],[[],[]],0],["TWY54","","TWY",0,"KHPN-KVGC-KHPN",1797889210,[["GLF5",2]],[[],[]],0]]}}}

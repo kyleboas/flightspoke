@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"RNG":"Renegade Air"},"types":{"DH8A":"DE HAVILLAND DHC-8-100 Dash 8"},"cls":{"DH8A":"L2TM"},"legs":{"HKNW":{"nm":269,"flights":[["RNG842","","RNG",1,"HKWJ-HKNW",1798020762,[["DH8A",9]],[[],[]],0],["RNG841","","RNG",0,"HKNW-HKWJ",1798020534,[["DH8A",8]],[[],[]],0]]}}}

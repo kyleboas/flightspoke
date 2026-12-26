@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"IRO":"CSA Air"},"types":{"C208":"CESSNA 208 Caravan"},"cls":{"C208":"L1TL"},"legs":{"KFNT":{"nm":130,"flights":[["IRO784","","IRO",1,"KGLR-KFNT",1797609590,[["C208",6]],[[],[]],0],["IRO8597","","IRO",0,"KFNT-KGLR",1798041681,[["C208",12]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{},"types":{"C510":"CESSNA 510 Citation Mustang"},"cls":{"C510":"L2JL"},"legs":{"KMSO":{"nm":659,"flights":[["N91MB","","N9",0,"KMSO-KHND",1797538766,[["C510",6]],[[],[]],0]]}}}
