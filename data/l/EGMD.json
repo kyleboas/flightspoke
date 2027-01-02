@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SRN":"SprintAir"},"types":{},"cls":{},"legs":{"EBLG":{"nm":172,"flights":[["SRN237","","SRN",1,"EGMD-EBLG",0,[],[[],[]],0],["SRN238","","SRN",0,"EBLG-EGMD",0,[],[[],[]],0]]}}}

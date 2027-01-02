@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CSC":"Sichuan Airlines"},"types":{},"cls":{},"legs":{"ZUUU":{"nm":117,"flights":[["CSC8640","3U 8640","CSC",1,"ZUKD-ZUUU",0,[],[[],[]],0],["CSC8639","3U 8639","CSC",0,"ZUUU-ZUKD",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CMI":"Continental Micronesia","CSA":"Czech Airlines"},"types":{},"cls":{},"legs":{"LKPR":{"nm":9,"flights":[["CMI9400","CS 9400","CMI",0,"LKPR-LKVO",0,[],[[],[]],0],["CSA940","OK 940","CSA",0,"LKPR-LKVO",0,[],[[],[]],0]]}}}

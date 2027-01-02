@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"KEM":"CemAir"},"types":{},"cls":{},"legs":{"FACT":{"nm":235,"flights":[["KEM902","5Z 902","KEM",1,"FAPG-FACT",0,[],[[],[]],0]]},"FAOR":{"nm":541,"flights":[["KEM701","5Z 701","KEM",1,"FAPG-FAOR",0,[],[[],[]],0],["KEM702","5Z 702","KEM",0,"FAOR-FAPG",0,[],[[],[]],0]]}}}

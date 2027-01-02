@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AIP":"Alpine Air Express"},"types":{},"cls":{},"legs":{"KONT":{"nm":80,"flights":[["AIP1937","5A 1937","AIP",1,"KOXR-KONT",0,[],[[],[]],0],["AIP1938","5A 1938","AIP",0,"KONT-KOXR",0,[],[[],[]],0]]}}}

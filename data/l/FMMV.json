@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"MGY":"Madagascar Airlines"},"types":{},"cls":{},"legs":{"FMMI":{"nm":200,"flights":[["MGY701","MD 701","MGY",1,"FMMV-FMMI",0,[],[[],[]],0],["MGY703","MD 703","MGY",1,"FMMV-FMMI",0,[],[[],[]],0],["MGY700","MD 700","MGY",0,"FMMI-FMMV",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SJY":"Sriwijaya Air"},"types":{},"cls":{},"legs":{"WAAA":{"nm":181,"flights":[["SJY535","SJ 535","SJY",1,"WAWR-WAAA",0,[],[[],[]],0],["SJY534","SJ 534","SJY",0,"WAAA-WAWR",0,[],[[],[]],0]]}}}

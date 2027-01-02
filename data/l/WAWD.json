@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"TNU":"TransNusa"},"types":{},"cls":{},"legs":{"WADD":{"nm":546,"flights":[["TNU5663","8B 5663","TNU",1,"WAWD-WADD",0,[],[[],[]],0],["TNU5662","8B 5662","TNU",0,"WADD-WAWD",0,[],[[],[]],0]]}}}

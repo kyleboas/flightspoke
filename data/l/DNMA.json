@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"APO":"Air Peace"},"types":{},"cls":{},"legs":{"DNAA":{"nm":384,"flights":[["APO7445","P4 7445","APO",1,"DNMA-DNAA-DNMM",0,[],[[],[]],0],["APO7444","P4 7444","APO",0,"DNMM-DNAA-DNMA",0,[],[[],[]],0]]}}}

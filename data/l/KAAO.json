@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CTL":"Central Airlines"},"types":{},"cls":{},"legs":{"KDAL":{"nm":295,"flights":[["CTL9","","CTL",1,"KDAL-KAAO-KDAL",0,[],[[],[]],0],["CTL9","","CTL",0,"KDAL-KAAO-KDAL",0,[],[[],[]],0]]}}}

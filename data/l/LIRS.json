@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EWG":"Eurowings","TVP":"Smartwings Poland"},"types":{},"cls":{},"legs":{"EDDM":{"nm":337,"flights":[["EWG5204","EW 5204","EWG",1,"LIRS-EDDM",0,[],[[],[]],0]]},"EPWA":{"nm":692,"flights":[["TVP7761","3Z 7761","TVP",1,"LIRS-EPWA",0,[],[[],[]],0]]}}}

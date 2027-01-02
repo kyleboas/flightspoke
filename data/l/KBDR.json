@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"UPA":"Air Foyle","WIG":"Wiggins Airways"},"types":{},"cls":{},"legs":{"KEWR":{"nm":55,"flights":[["WIG536","","WIG",1,"KBDR-KEWR",0,[],[[],[]],0]]},"KTEB":{"nm":46,"flights":[["UPA47EG","","UPA",1,"KBDR-KTEB",0,[],[[],[]],0]]}}}

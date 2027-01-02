@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LAO":"Lao Airlines","LLL":"Lao Air Company"},"types":{},"cls":{},"legs":{"VLVT":{"nm":165,"flights":[["LLL207","","LLL",1,"VLOS-VLVT",0,[],[[],[]],0],["LAO502","QV 502","LAO",1,"VLOS-VLVT",0,[],[[],[]],0],["LLL206","","LLL",0,"VLVT-VLOS",0,[],[[],[]],0]]}}}

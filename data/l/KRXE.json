@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AIP":"Alpine Air Express"},"types":{},"cls":{},"legs":{"KSLC":{"nm":183,"flights":[["AIP827","5A 827","AIP",1,"KRXE-KSLC",0,[],[[],[]],0],["AIP828","5A 828","AIP",0,"KSLC-KRXE",0,[],[[],[]],0]]}}}

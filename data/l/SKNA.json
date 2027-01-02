@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EFY":"EasyFly","NSE":"SATENA"},"types":{},"cls":{},"legs":{"SKBO":{"nm":153,"flights":[["EFY7819","VE 7819","EFY",1,"SKNA-SKBO",0,[],[[],[]],0],["NSE8779","9R 8779","NSE",1,"SKNA-SKBO",0,[],[[],[]],0]]}}}

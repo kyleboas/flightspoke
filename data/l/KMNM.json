@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"FRG":"Freight Runners Express"},"types":{"BE99":"BEECH 99 Airliner"},"cls":{"BE99":"L2TL"},"legs":{"KMKE":{"nm":131,"flights":[["FRG1642","","FRG",0,"KMKE-KMNM",1797525971,[["BE99",1]],[[],[]],0]]}}}

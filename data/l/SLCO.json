@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AZN":"Amaszonas","BOV":"Boliviana de Aviaci\u00f3n"},"types":{},"cls":{},"legs":{"SLLP":{"nm":330,"flights":[["AZN377","Z8 377","AZN",1,"SLCO-SLLP",0,[],[[],[]],0],["BOV401","OB 401","BOV",1,"SLCO-SLLP",0,[],[[],[]],0],["BOV400","OB 400","BOV",0,"SLLP-SLCO",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"WAA":"Westair Aviation"},"types":{},"cls":{},"legs":{"FYWE":{"nm":291,"flights":[["WAA906","","WAA",1,"FYOA-FYWE",0,[],[[],[]],0],["WAA905","","WAA",0,"FYWE-FYOA",0,[],[[],[]],0],["WAA995","","WAA",0,"FYWE-FYOA",0,[],[[],[]],0]]}}}

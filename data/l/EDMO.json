@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SRN":"SprintAir","UPA":"Air Foyle"},"types":{},"cls":{},"legs":{"EHEH":{"nm":305,"flights":[["SRN281","","SRN",0,"EHEH-EDMO",0,[],[[],[]],0]]},"LIML":{"nm":178,"flights":[["UPA710M","","UPA",0,"LIML-EDMO",0,[],[[],[]],0]]}}}

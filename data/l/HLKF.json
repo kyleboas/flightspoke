@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BNL":"Berniq Airways"},"types":{},"cls":{},"legs":{"HLLB":{"nm":502,"flights":[["BNL282","NB 282","BNL",1,"HLKF-HLLB",0,[],[[],[]],0],["BNL281","NB 281","BNL",0,"HLLB-HLKF",0,[],[[],[]],0]]}}}

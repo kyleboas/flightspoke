@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>flightspoke</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Pick an airport and see every airport its airlines fly to.">
+<style>
+  /* the scope look (livescope / vatscope): black map, grey coast, monospace, a header floating over the map,
+     a side panel on big screens and a bottom sheet on phones */
+  :root { color-scheme:dark; --bg:#1c1c1e; --line:#38383a; --fg:#f2f2f7; --fg2:#c7c7cc; --dim:#98989f; --alt:#232325; --soft:#3a3a3c;
+          --card:#2c2c2e; --acc:#4fb3ff; --hub:#ff9f0a; --mono:ui-monospace, Menlo, monospace;
+          --sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  /* type as on scope: words in the system sans, codes and numbers in mono */
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.5 var(--sans); -webkit-font-smoothing:antialiased; overflow:hidden;
+         display:grid; grid-template-columns:1fr 330px; height:100vh; height:100dvh; }
+  #wrap { grid-column:1; grid-row:1; position:relative; min-width:0; min-height:0; background:#000; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+  canvas.drag { cursor:grabbing; } canvas.point { cursor:pointer; }
+  header { position:absolute; left:0; right:0; top:0; z-index:6; display:flex; gap:6px; align-items:center;
+           padding:max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 12px max(10px, env(safe-area-inset-left));
+           background:linear-gradient(#000d, #0008 60%, #0000); pointer-events:none; white-space:nowrap; color:var(--dim);
+           text-shadow:0 0 3px #000, 0 0 6px #000; }
+  header > * { pointer-events:auto; }
+  .brand { display:flex; align-items:center; flex-shrink:0; margin-right:4px; }
+  .brand img { width:22px; height:22px; display:block; }
+  .srch { position:relative; flex:0 1 260px; min-width:0; }
+  #q { width:100%; background:none; color:var(--fg); border:0; border-radius:4px; font:16px var(--mono); padding:5px 6px;
+        -webkit-appearance:none; appearance:none; }
+  #q:focus { outline:none; background:var(--alt); } #q::placeholder { color:var(--dim); font-family:var(--sans); }
+  #q::-webkit-search-cancel-button { display:none; }
+  #results { position:absolute; left:0; top:calc(100% + 4px); z-index:5; width:min(360px, calc(100vw - 16px)); max-height:60vh; overflow:auto;
+             background:rgba(28,28,30,.98); border-radius:6px; box-shadow:0 8px 24px #0008; text-shadow:none; }
+  #results:empty { display:none; }
+  #results div { padding:7px 10px; cursor:pointer; font:13px/1.4 var(--sans); color:var(--fg2); overflow-wrap:anywhere; }
+  #results div b { color:var(--fg); margin-right:6px; font:700 13px/1.4 var(--mono); }
+  #results div small { display:block; color:var(--dim); font:inherit; } #results div small .m { font-family:var(--mono); }
+  #results div:hover, #results div.sel { background:var(--soft); }
+  #results .dim { cursor:default; }
+  .sp { flex:1; }
+  button { background:none; border:0; color:var(--dim); font:500 13px var(--sans); padding:5px 7px; border-radius:4px; cursor:pointer; }
+  button:hover { color:var(--fg); background:var(--alt); }
+  #mode { display:flex; } #mode button.on { color:var(--fg); background:var(--alt); }
+  .set { position:relative; display:flex; align-items:center; }
+  #cog { padding:4px; display:flex; align-items:center; justify-content:center; }
+  #cog:hover, #cog[aria-expanded=true] { background:none; color:var(--fg); }
+  #cog svg { width:16px; height:16px; display:block; }
+  #setp { position:absolute; right:0; top:calc(100% + 4px); z-index:7; width:220px; padding:10px 12px; background:rgba(28,28,30,.98);
+          border:1px solid var(--line); border-radius:6px; box-shadow:0 8px 24px #0008; color:var(--fg2); text-shadow:none; white-space:normal; }
+  #setp[hidden] { display:none; }
+  #setp label { display:flex; justify-content:space-between; font-size:12px; }
+  #setp label .n { font-size:12px; }
+  #setp input[type=range] { width:100%; margin:6px 0 2px; accent-color:var(--acc); }
+  #setp .tb { margin-top:6px; font-size:12px; }
+  /* Airlines | Aircraft: one list at a time; tap a row to filter the map by it */
+  .tabs { display:flex; gap:2px; margin-top:8px; padding:10px 10px 4px; border-top:1px solid var(--line); }
+  .tabs button { font:600 12px/1.4 var(--sans); color:var(--dim); padding:3px 8px; }
+  .tabs button.on { color:var(--fg); background:var(--alt); }
+  .tabs { align-items:center; }
+  #lq { flex:1; min-width:0; margin-left:6px; background:none; color:var(--fg); border:0; border-radius:4px; font:13px var(--sans); padding:3px 6px; -webkit-appearance:none; appearance:none; }
+  #lq:focus { outline:none; background:var(--alt); } #lq::placeholder { color:var(--dim); }
+  #lq::-webkit-search-cancel-button { display:none; }
+  #lqx { padding:2px 6px; font-size:13px; line-height:1; color:var(--dim); } #lqx:hover { background:none; color:var(--fg); }
+  #lqx[hidden] { display:none; }
+  @media (pointer: coarse) { #lq { font-size:16px; } }
+  .fchips { display:flex; flex-wrap:wrap; gap:4px; padding:4px 10px 2px; }
+  .fchips button { font:12px var(--mono); color:var(--bg); background:var(--fg2); border-radius:3px; padding:1px 6px; }
+  .fchips button:hover { background:var(--fg); color:var(--bg); }
+  #side { grid-column:2; grid-row:1; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--bg); }
+  #sumbar { display:flex; align-items:center; gap:8px; padding:9px 10px; border-bottom:1px solid var(--line); color:var(--fg2);
+            white-space:nowrap; overflow:hidden; cursor:default; flex-shrink:0; }
+  #sumbar b { color:var(--fg); font:600 13px var(--mono); } #sum { overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
+  #grip { display:none; color:var(--dim); }
+  #card { flex-shrink:1; min-height:0; max-height:60%; overflow-y:auto; overscroll-behavior:contain; padding:9px 10px; border-bottom:1px solid var(--line);
+          color:var(--fg2); background:var(--card); display:none; }
+  body.leg #card { display:block; }
+  #list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:6px 0 10px; color:var(--fg2); }
+  #card b, #list b { color:var(--fg); font:600 13px var(--mono); }
+  .big { font:600 15px/1.4 var(--mono); color:var(--fg); } .big .dim { font:13px var(--mono); }
+  .x { float:right; padding:0 6px; font-size:14px; }
+  .pad { padding:3px 10px; }
+  .dim { color:var(--dim); }
+  h4 { margin:8px 0 0; padding:14px 10px 5px; font:600 12px/1.4 var(--sans); letter-spacing:.04em; color:var(--fg); border-top:1px solid var(--line); }
+  h4 a { color:var(--acc); text-decoration:none; }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:5px 10px; cursor:pointer; }
+  .row > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .row:hover { background:var(--alt); } .row.on { background:var(--soft); } .row.on b { color:var(--acc); }
+  .n { color:var(--dim); font:13px var(--mono); flex-shrink:0; }
+  .chips span { font:12px var(--mono); display:inline-block; margin:1px 3px 1px 0; padding:0 5px; border:1px solid var(--line); border-radius:3px; color:var(--fg2); }
+  .chips span i { font:12px var(--sans); font-style:normal; color:var(--dim); }
+  .tb { display:inline-block; margin-top:8px; padding:2px 8px; border:1px solid var(--line); border-radius:4px; color:var(--fg2); }
+  .tb:hover { border-color:#6a6a6a; color:var(--fg); background:none; }
+  .fl { display:grid; grid-template-columns:max-content 1fr max-content; gap:1px 10px; padding:7px 0; border-top:1px solid var(--line); }
+  .fl.old { opacity:.45; }
+  .fl > b { font-family:var(--mono); color:var(--fg); }
+  .fl .al { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .fl .ago { color:var(--dim); font-size:12px; align-self:center; }
+  .fl .sub { grid-column:1 / -1; color:var(--dim); font-size:12px; }
+  .fl .sub .m { font-family:var(--mono); color:var(--fg2); }
+  .chips.pick span { cursor:pointer; } .chips.pick span:hover { background:var(--alt); }
+  .chips.pick span.on { color:var(--bg); background:var(--fg2); border-color:var(--fg2); }
+  .dir { margin:12px 0 2px; font:600 12px/1.4 var(--sans); color:var(--fg); }
+  .dir .dim { font-weight:normal; }
+  a.lk { color:var(--acc); text-decoration:none; }
+  #foot { padding:14px 10px 4px; font-size:11px; color:#5a5a5e; } #foot a { color:#7a7a7e; }
+  /* data credits on the map itself, bottom right like a map attribution */
+  #attr { position:absolute; right:0; bottom:0; z-index:5; max-width:100%; padding:2px 6px; border-top-left-radius:4px;
+          background:#000a; color:#7a7a7e; font:11px/1.4 var(--sans); text-align:right; }
+  #attr a { color:#98989f; text-decoration:none; } #attr a:hover { color:var(--fg); text-decoration:underline; }
+  #tip { position:fixed; z-index:20; pointer-events:none; background:rgba(28,28,30,.98); border:1px solid var(--line); border-radius:6px;
+         padding:5px 9px; color:var(--fg2); display:none; white-space:nowrap; box-shadow:0 6px 18px #0008; }
+  #tip b { color:var(--fg); font:600 13px var(--mono); }
+  /* phones and small tablets: one column; the side panel becomes a bottom sheet with a summary bar you tap to open */
+  @media (max-width: 820px) {
+    body { grid-template-columns:1fr; }
+    .srch { flex:1 1 auto; } .sp { display:none; }
+    #side { position:fixed; left:0; right:0; bottom:0; z-index:8; border-left:0; border-top:1px solid var(--line); border-radius:12px 12px 0 0;
+            background:rgba(28,28,30,.97); box-shadow:0 -8px 24px #0008; max-height:min(60dvh, 560px);
+            padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    #sumbar { cursor:pointer; padding:12px 14px; border-bottom:0; }
+    #grip { display:block; }
+    body:not(.open) #card, body:not(.open) #list { display:none; }
+    body.open #sumbar { border-bottom:1px solid var(--line); }
+    body.leg #list { display:none; }
+    #card { max-height:none; flex:1; background:none; border-bottom:0; padding:10px 14px; }
+    .row { padding:9px 14px; } h4 { padding:14px 14px 5px; } .pad { padding:3px 14px; } #foot { padding:14px 14px 4px; }
+    button { padding:8px 9px; }
+    #attr { bottom:calc(46px + env(safe-area-inset-bottom)); font-size:10px; padding-right:max(6px, env(safe-area-inset-right)); }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="map"></canvas>
+  <div id="attr">Map: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> ·
+    airports: <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> ·
+    routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS</a> ·
+    aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>) ·
+    terminals: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> contributors</div>
+  <header>
+    <a class="brand" href="./" title="flightspoke"><img src="logo.svg" alt="flightspoke"></a>
+    <div class="srch">
+      <input id="q" type="search" placeholder="Search airport…" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <div id="results"></div>
+    </div>
+    <span class="sp"></span>
+    <div id="mode"><button data-all="0" title="Routes with flights seen in the last 14 days">Lately</button><button data-all="1" title="Every route in the list, some long gone">All</button></div>
+    <div class="set">
+      <button id="cog" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <div id="setp" hidden>
+        <label for="lw"><span>Line thickness</span><span class="n" id="lwv"></span></label>
+        <input id="lw" type="range" min="0.1" max="4" step="0.05">
+        <button class="tb" id="lwreset">Reset</button>
+      </div>
+    </div>
+  </header>
+</div>
+<div id="side">
+  <div id="sumbar"><span id="sum"></span><span id="grip">▴</span></div>
+  <div id="card"></div>
+  <div id="list"></div>
+</div>
+<div id="tip"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D2R = Math.PI / 180, R_NM = 3440.065;
+const cv = $("map"), ctx = cv.getContext("2d"), wrap = $("wrap");
+const small = () => matchMedia("(max-width: 820px)").matches;
+let W = 0, H = 0, DPR = 1;
+
+// ---- state ----
+let lines = null, index = [], hub = null, leg = null, airline = null, everything = false;
+let center = [40, -50];          // projection centre (lat, lon)
+let scale = 1, off = [0, 0];     // px per radian, pan offset in px
+let lineScale = +localStorage.getItem("lineScale") || 0.25;   // settings cog: thickness of the route lines
+let hover = null, dirty = true, legOld = false, legType = null;   // legType: aircraft type filter (hub list, map and the open leg)
+let hubFlights = null;           // spoke id -> [{airline, types, seen}] from data/l/<hub>.json, for the type filter
+
+// ---- azimuthal equidistant projection about `center`: every great circle through the centre is a straight line ----
+function proj(lat, lon) {
+  const p0 = center[0] * D2R, p = lat * D2R, dl = (lon - center[1]) * D2R;
+  const cp = Math.cos(p), sp = Math.sin(p), cp0 = Math.cos(p0), sp0 = Math.sin(p0), cdl = Math.cos(dl);
+  const cc = Math.max(-1, Math.min(1, sp0 * sp + cp0 * cp * cdl)), c = Math.acos(cc);
+  const k = c < 1e-9 ? 1 : c / Math.sin(c);
+  const x = k * cp * Math.sin(dl), y = k * (cp0 * sp - sp0 * cp * cdl);
+  return [W / 2 + off[0] + x * scale, H / 2 + off[1] - y * scale, c];
+}
+function unproj(sx, sy) {
+  const x = (sx - W / 2 - off[0]) / scale, y = -(sy - H / 2 - off[1]) / scale, c = Math.hypot(x, y);
+  if (c > Math.PI) return null;
+  const p0 = center[0] * D2R, sc = Math.sin(c), cc = Math.cos(c);
+  const lat = c < 1e-9 ? p0 : Math.asin(cc * Math.sin(p0) + y * sc * Math.cos(p0) / c);
+  const lon = center[1] * D2R + Math.atan2(x * sc, c * Math.cos(p0) * cc - y * Math.sin(p0) * sc);
+  return [lat / D2R, ((lon / D2R + 540) % 360) - 180];
+}
+const fitScale = nm => Math.min(W, H) * 0.42 / (nm / R_NM);
+
+// ---- drawing ----
+function resize() {
+  DPR = window.devicePixelRatio || 1; W = wrap.clientWidth; H = wrap.clientHeight;
+  cv.width = W * DPR; cv.height = H * DPR; dirty = true;
+}
+function polyline(arr, maxJump) {
+  ctx.beginPath();
+  let last = null;
+  for (let i = 0; i < arr.length; i += 2) {
+    const p = proj(arr[i + 1], arr[i]);
+    if (p[2] > 3.05 || (last && Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) > maxJump)) { last = null; continue; }
+    if (last) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
+    last = p;
+  }
+  ctx.stroke();
+}
+function visibleSpokes() {
+  if (!hub) return [];
+  const sp = legType ? hub.spokes.filter(s => spokeCount(s) > 0) : hub.spokes.filter(s => !airline || s.airlines.some(a => a[0] === airline));
+  return lenB == null ? sp : sp.filter(s => inLen(s, lenB));
+}
+// flight length filter: estimated hours in the air, for the picked aircraft type or else the type seen most on the line
+const LENS = [[0, 1, "Under 1h"], [1, 2, "1–2h"], [2, 3, "2–3h"], [3, 5, "3–5h"], [5, 8, "5–8h"], [8, 99, "8h and over"]];
+let lenB = null;
+function spokeHours(s) {
+  const t = legType || (s.types && s.types[0] && s.types[0][0]);
+  return hoursFor(t, s.nm);
+}
+const inLen = (s, b) => { const h = spokeHours(s); return h >= LENS[b][0] && h < LENS[b][1]; };
+// flights on a spoke that match the filters (airline and/or aircraft type)
+function spokeFlights(id, al, ty) {
+  const cut = Date.now() / 1000 - RECENT_S;
+  return ((hubFlights && hubFlights.get(id)) || []).filter(f => (everything || f.seen >= cut) && (!al || f.airline === al) && (!ty || f.types.includes(ty)));
+}
+let countKey = "", counts = new Map();
+function spokeCount(s) {
+  if (legType) {
+    const k = [hub.hub.id, everything, airline, legType, !!hubFlights].join("|");
+    if (k !== countKey) { countKey = k; counts = new Map(hub.spokes.map(x => [x.id, spokeFlights(x.id, airline, legType).length])); }
+    return counts.get(s.id) || 0;
+  }
+  if (!airline) return s.out + s.in;
+  const a = s.airlines.find(a => a[0] === airline); return a ? a[2] : 0;
+}
+function draw() {
+  dirty = false;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  // the edge of the world (the antipode, at pi radians)
+  const o = proj(center[0], center[1]);
+  ctx.strokeStyle = "#262626"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(o[0], o[1], Math.PI * scale, 0, 7); ctx.stroke();
+  if (lines) {
+    const jump = Math.max(W, H) * 0.5;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#1e1e1e"; for (const l of lines.states) polyline(l, jump);
+    ctx.strokeStyle = "#2c2c2c"; for (const l of lines.borders) polyline(l, jump);
+    ctx.strokeStyle = "#555"; for (const l of lines.coast) polyline(l, jump);
+  }
+  if (hub) drawHub(o); else drawIndex();
+}
+// ---- labels: placed by real text boxes, busiest first; labels shown last frame keep their spot so panning doesn't flicker ----
+let shownLabels = new Set();
+function placeLabels(items) {            // items: [{key, x, y, text, font, color, force}], busiest first
+  const boxes = [], next = new Set();
+  const fits = b => !boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const box = it => { ctx.font = it.font; const w = ctx.measureText(it.text).width; return [it.x - 1, it.y - 11, it.x + w + 3, it.y + 3]; };
+  const take = it => { const b = box(it); if (!it.force && !fits(b)) return; boxes.push(b); next.add(it.key); ctx.fillStyle = it.color; ctx.fillText(it.text, it.x, it.y); };
+  for (const it of items) if (it.force) take(it);
+  for (const it of items) if (!it.force && shownLabels.has(it.key)) take(it);
+  for (const it of items) if (!it.force && !shownLabels.has(it.key) && !next.has(it.key)) take(it);
+  shownLabels = next;
+}
+function drawIndex() {
+  const top = index.length ? index[0][7] || index[0][6] : 1;
+  for (let i = index.length - 1; i >= 0; i--) {
+    const a = index[i], n = a[7] || (index[0][7] ? 0 : a[6]);
+    if (!n) continue;
+    const p = proj(a[4], a[5]);
+    if (p[2] > 3.1 || p[0] < -10 || p[1] < -10 || p[0] > W + 10 || p[1] > H + 10) continue;
+    const r = 1 + 4 * Math.sqrt(n / top);
+    ctx.fillStyle = hover && hover.ap === a ? "#ff9f0a" : "rgba(79,179,255,.55)";
+    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
+  }
+  const items = [];
+  for (const a of index) {                    // labels, busiest first, where there's room
+    const n = a[7] || (index[0][7] ? 0 : a[6]); if (!n) break;
+    const p = proj(a[4], a[5]); if (p[2] > 3.1 || p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H) continue;
+    items.push({ key: a[0], x: p[0] + 6, y: p[1] - 5, text: a[0], font: "11px ui-monospace, Menlo, monospace", color: "#9a9a9a" });
+  }
+  placeLabels(items);
+}
+function drawHub(o) {
+  // distance rings: true distances in this projection
+  ctx.strokeStyle = "#ffffff14"; ctx.fillStyle = "#ffffff40"; ctx.font = "10px ui-monospace, Menlo, monospace";
+  for (const nm of [500, 1000, 2000, 3000, 4000, 6000, 8000]) {
+    const r = nm / R_NM * scale; if (r < 40) continue;
+    ctx.beginPath(); ctx.arc(o[0], o[1], r, 0, 7); ctx.stroke();
+    ctx.fillText(nm.toLocaleString() + "nm", o[0] + 4, o[1] - r - 3);
+  }
+  const sp = visibleSpokes(), max = Math.max(1, ...sp.map(spokeCount));
+  const sel = leg && leg.b.id;
+  for (const pass of [0, 1]) {
+    for (const s of sp) {
+      const isSel = s.id === sel, isHov = !!hover && hover.spoke === s;
+      if ((isSel || isHov) !== (pass === 1)) continue;
+      const p = proj(s.lat, s.lon), n = spokeCount(s);
+      ctx.strokeStyle = isSel ? "#ffffff" : isHov ? "#8fd0ff" : s.seen ? `rgba(79,179,255,${0.35 + 0.5 * n / max})` : "rgba(150,150,150,.35)";
+      ctx.lineWidth = (isSel || isHov ? 2.5 : 0.8 + 2.2 * Math.sqrt(n / max)) * lineScale;
+      ctx.setLineDash(s.seen || isSel || isHov ? [] : [4, 4]);
+      ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    }
+  }
+  if (leg && !sp.some(s => s.id === sel)) {     // the open line isn't flown lately: draw it anyway
+    const p = proj(leg.b.lat, leg.b.lon);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * lineScale; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill();
+    ctx.font = "600 " + "11px ui-monospace, Menlo, monospace"; ctx.fillText(leg.b.id, p[0] + 5, p[1] - 5);
+  }
+  ctx.setLineDash([]);
+  const order = [...sp].sort((a, b) => spokeCount(b) - spokeCount(a)), items = [];
+  for (const s of order) {
+    const p = proj(s.lat, s.lon), isSel = s.id === sel;
+    ctx.fillStyle = isSel ? "#fff" : "#d0d0d0";
+    ctx.beginPath(); ctx.arc(p[0], p[1], isSel ? 4 : 2.6, 0, 7); ctx.fill();
+    if (!isSel && (p[2] > 3.1 || p[0] < -40 || p[1] < -10 || p[0] > W + 10 || p[1] > H + 20)) continue;
+    items.push({ key: s.id, x: p[0] + 5, y: p[1] - 5, text: s.id, force: isSel, color: isSel ? "#fff" : "#9a9a9a", font: (isSel ? "600 " : "") + "11px ui-monospace, Menlo, monospace" });
+  }
+  items.push({ key: hub.hub.id, x: o[0] + 9, y: o[1] + 16, text: hub.hub.id, force: true, color: "rgba(0,0,0,0)", font: "600 12px ui-monospace, Menlo, monospace" });
+  placeLabels(items);
+  ctx.fillStyle = "#ff9f0a"; ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#ff9f0a"; ctx.font = "600 12px ui-monospace, Menlo, monospace";
+  ctx.fillText(hub.hub.id, o[0] + 9, o[1] + 16);
+}
+(function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
+
+// ---- picking ----
+function pick(x, y) {
+  if (hub) {
+    let best = null, bd = 9;
+    for (const s of visibleSpokes()) {          // only the airport dots are clickable, not the lines
+      const p = proj(s.lat, s.lon), d = Math.hypot(p[0] - x, p[1] - y) - 3;
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best ? {spoke: best} : null;
+  }
+  let best = null, bd = 10;
+  for (const a of index) {
+    if (!(a[7] || (!index[0][7] && a[6]))) continue;
+    const p = proj(a[4], a[5]); if (p[2] > 3.1) continue;
+    const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = a; }
+  }
+  return best ? {ap: best} : null;
+}
+
+// ---- pointer: drag pans (hub) or turns the globe (no hub); wheel / pinch zoom ----
+const ptrs = new Map(); let dragged = false, pinch = null;
+const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); dragged = false;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), scale}; }
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) {
+    const h = e.pointerType === "mouse" ? pick(...at(e)) : null;
+    if ((h && (h.spoke || h.ap)) !== (hover && (hover.spoke || hover.ap))) { hover = h; dirty = true; }
+    cv.classList.toggle("point", !!h); tip(h, e.clientX, e.clientY); return;
+  }
+  const prev = ptrs.get(e.pointerId), dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2 && pinch) {
+    const [a, b] = [...ptrs.values()];
+    const r = cv.getBoundingClientRect();
+    zoomTo(pinch.scale * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    dragged = true; return;
+  }
+  if (Math.abs(dx) + Math.abs(dy) > 0) { if (Math.abs(dx) + Math.abs(dy) > 2) dragged = true; cv.classList.add("drag"); }
+  if (hub) { off[0] += dx; off[1] += dy; }
+  else {
+    center[0] = Math.max(-85, Math.min(85, center[0] + dy / scale / D2R));
+    center[1] = ((center[1] - dx / scale / D2R / Math.max(.2, Math.cos(center[0] * D2R)) + 540) % 360) - 180;
+  }
+  hide(); dirty = true;
+});
+function up(e) {
+  ptrs.delete(e.pointerId); cv.classList.remove("drag"); if (ptrs.size < 2) pinch = null;
+  if (!dragged && e.type === "pointerup") {
+    const h = pick(...at(e));
+    if (h && h.spoke) go(hub.hub.id, h.spoke.id);
+    else if (h && h.ap) go(h.ap[0]);
+  }
+}
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("pointerleave", () => { hide(); if (hover) { hover = null; dirty = true; } });
+cv.addEventListener("wheel", e => { e.preventDefault(); zoomTo(scale * Math.exp(-e.deltaY * 0.0015), ...at(e)); }, {passive: false});
+function zoomTo(s, x, y) {
+  s = Math.max(Math.min(W, H) * 0.12, Math.min(s, Math.min(W, H) * 60));
+  if (hub) { const f = s / scale; off[0] = (off[0] + W / 2 - x) * f + x - W / 2; off[1] = (off[1] + H / 2 - y) * f + y - H / 2; }
+  scale = s; dirty = true;
+}
+function tip(h, x, y) {
+  const t = $("tip");
+  if (!h) return hide();
+  if (h.spoke) {
+    const s = h.spoke, n = spokeCount(s);
+    t.innerHTML = `<b>${esc(s.id)}</b> ${esc(s.city || s.name)} · ${n} flight${n === 1 ? "" : "s"} · ${s.nm.toLocaleString()}nm`;
+  } else t.innerHTML = `<b>${esc(h.ap[0])}</b> ${esc(h.ap[3] || h.ap[2])} · ${h.ap[7] || h.ap[6]} destinations`;
+  t.style.display = "block";
+  t.style.left = Math.min(x + 14, innerWidth - t.offsetWidth - 8) + "px"; t.style.top = (y + 14) + "px";
+}
+function hide() { $("tip").style.display = "none"; }
+
+// ---- data ----
+// Everything comes from static files (export.py writes them every few hours; Cloudflare Pages serves them):
+// data/airports.json, then data/a/<ID>.json for an airport and data/l/<ID>.json for its lines' flights.
+const cache = new Map();
+function getJSON(path) {
+  if (!cache.has(path)) cache.set(path, fetch(path).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(e => { cache.delete(path); throw e; }));
+  return cache.get(path);
+}
+let built = 0, RECENT_S = 14 * 86400;
+const byCode = new Map();                    // ICAO ident and IATA code -> airport row
+function ident(code) { const a = byCode.get(code); return a ? a[0] : null; }
+async function loadHub(code, all) {
+  const id = ident(code); if (!id) return {error: "No airline routes from " + code + "."};
+  try { const d = await getJSON(`data/a/${encodeURIComponent(id)}.json`); return {...d[all ? "all" : "lately"], parking: d.parking || {}}; }
+  catch { return {error: "Couldn't load " + id + ". Try again."}; }
+}
+async function loadLeg(x, y) {
+  const a = ident(x); if (!a) return {error: "unknown airport"};
+  let d, h;
+  try { [d, h] = await Promise.all([getJSON(`data/l/${encodeURIComponent(a)}.json`), getJSON(`data/a/${encodeURIComponent(a)}.json`)]); }
+  catch { return {error: "Couldn't load the flights. Try again."}; }
+  const b = ident(y), l = b && d.legs[b];
+  const place = h.all.spokes.find(s => s.id === b);
+  if (!l || !place) return {error: "no flights"};
+  Object.assign(typeCls, d.cls || {});
+  const flights = l.flights.map(([cs, flight, airline, out, route, seen, types, park, ok]) => ({cs, flight, airline, name: d.airlines[airline] || airline,
+    dir: out ? "out" : "in", route: route.split("-"), seen, types: types.map(([t, n]) => [t, n, d.types[t] || ""]), park: park || [[], []], ok: !!ok}));
+  // each airline's usual terminals at both ends, for flights not seen parked themselves
+  let pb = {}; try { pb = (await getJSON(`data/a/${encodeURIComponent(b)}.json`)).parking || {}; } catch {}
+  return {a: h.all.hub, b: place, recent_s: RECENT_S, nm: l.nm, flights, usual: [usualTerms(h.parking || {}), usualTerms(pb)]};
+}
+// OpenStreetMap names have the odd typo ("Terminl 8")
+const termName = t => t.replace(/\bTermin(?:l|a)\b/gi, "Terminal").replace(/\bTerminal(\d)/g, "Terminal $1");
+// parking by airline ({code: [[terminal, times]]}) -> {code: ["Terminal 5", ...]}, the main one first and others only if common
+function usualTerms(parking) {
+  const out = {};
+  for (const [code, rows] of Object.entries(parking)) {
+    const m = new Map(); for (const [t, n] of rows) { const k = termName(t); m.set(k, (m.get(k) || 0) + n); }
+    const top = [...m.entries()].sort((x, y) => y[1] - x[1]);
+    if (top.length) out[code] = top.filter(([, n], i) => i === 0 || n >= top[0][1] * 0.3).slice(0, 2).map(x => x[0]);
+  }
+  return out;
+}
+// where a flight parks: [[terminal, "gate F12" / "stand 301" / "", times], ...] -> "Terminal 3 · gates F12, F14"
+function tally(rows) {
+  const t = new Map(), g = new Map();
+  for (let [term, gate, n] of rows) { term = term && termName(term); if (term) t.set(term, (t.get(term) || 0) + n); if (gate) g.set(gate, (g.get(gate) || 0) + n); }
+  const top = m => [...m.entries()].sort((x, y) => y[1] - x[1]);
+  return [top(t), top(g)];
+}
+function gateList(gs) {
+  const kinds = new Map();
+  for (const [label] of gs) { const [k, ...r] = label.split(" "); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(r.join(" ")); }
+  return [...kinds.entries()].map(([k, refs]) => (refs.length > 1 ? k + "s " : k + " ") + refs.join(", ")).join(" · ");
+}
+function parkText(rows) {
+  const [t, g] = tally(rows);
+  return [t.slice(0, 2).map(x => x[0]).join(" or "), gateList(g.slice(0, 3))].filter(Boolean).join(" · ");
+}
+function searchIndex(q) {
+  q = q.trim().toUpperCase(); if (!q) return [];
+  const rank = [];
+  for (const a of index) {
+    const id = a[0].toUpperCase(), iata = (a[1] || "").toUpperCase();
+    const r = q === id || q === iata ? 0 : id.startsWith(q) || (iata && iata.startsWith(q)) ? 1 : `${a[2]} ${a[3] || ""}`.toUpperCase().includes(q) ? 2 : -1;
+    if (r >= 0) rank.push([r, -a[6], a]);
+  }
+  rank.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  return rank.slice(0, 10).map(([, , a]) => [a[0], a[1], a[2], a[3], a[8] || "", a[6]]);
+}
+const ago = t => { if (!t) return ""; const s = Date.now() / 1000 - t;
+  return s < 3600 ? Math.max(1, Math.round(s / 60)) + "m ago" : s < 86400 * 2 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
+
+function go(a, b) { const h = "#" + a + (b ? "/" + b : ""); if (location.hash !== h) location.hash = h; else route(); }
+async function route() {
+  const [a, b] = location.hash.slice(1).toUpperCase().split("/");
+  if (!a) { hub = null; leg = null; airline = null; showHub(); showLeg(); dirty = true; return; }
+  if (!hub || hub.hub.id !== a || hub.all !== everything) {
+    const h = await loadHub(a, everything);
+    if (h.error) { $("sum").innerHTML = `<span class="dim">${esc(h.error)}</span>`; return; }
+    const fresh = !hub || hub.hub.id !== h.hub.id;
+    hub = h;
+    if (fresh) {
+      hubFlights = null; loadHubFlights(h.hub.id);
+      airline = null; legType = null; listQ = ""; lenB = null; center = [h.hub.lat, h.hub.lon]; off = [0, 0];
+      const far = h.spokes.map(s => s.nm).sort((x, y) => x - y);
+      scale = fitScale(Math.max(400, far[Math.floor(far.length * 0.9)] || far[far.length - 1] || 1500));
+      if (small()) { off[1] = -20; sheetShift = 0; sheet(document.body.classList.contains("open")); }   // the sheet's bar covers the bottom
+    }
+    showHub();
+  }
+  if (!leg || leg.b.id !== b) legOld = false;
+  leg = null;
+  if (b) {
+    const l = await loadLeg(a, b);
+    if (!l.error) leg = l;
+  }
+  showLeg(); dirty = true;
+}
+addEventListener("hashchange", route);
+async function loadHubFlights(id) {
+  let d; try { d = await getJSON(`data/l/${encodeURIComponent(id)}.json`); } catch { return; }
+  if (!hub || hub.hub.id !== id) return;
+  hubFlights = new Map(Object.entries(d.legs).map(([b, l]) => [b, l.flights.map(f => ({airline: f[2], seen: f[5], types: f[6].map(t => t[0])}))]));
+  typeNames = d.types || {}; Object.assign(typeCls, d.cls || {});
+  if (!leg) showHub(); dirty = true;
+}
+let typeNames = {}, listTab = "al", listQ = "";
+function setFilter(al, ty) { airline = al; legType = ty; dirty = true; showHub(); if (leg) showLeg(true); }
+
+const FOOT = `<div id="foot">Routes: <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">VRS standing data</a> ·
+  aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL) · airports: OurAirports ·
+  terminals: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> ·
+  <a href="https://github.com/kyleboas/flightspoke" target="_blank" rel="noopener">source</a></div>`;
+// type names come in capitals ("BOEING 767-300"): soften the words, keep codes like ERJ-175 or ATR
+const typeName = n => n.replace(/[A-Z]{4,}/g, w => w[0] + w.slice(1).toLowerCase()).replace(/\bMcdonnell\b/, "McDonnell").replace(/\bDE (?=Havilland)/, "de ");
+// ---- flight time: great-circle distance at the type's typical cruise speed (true airspeed, kt), plus climb and descent;
+// no wind, no routing, airborne time only. Types not listed fall back on their ICAO class + wake (data/l "cls").
+const CRUISE = {
+  A318: 447, A319: 447, A320: 447, A321: 447, A19N: 450, A20N: 450, A21N: 450, A306: 460, A30B: 460, A310: 460,
+  A332: 470, A333: 470, A338: 470, A339: 470, A342: 470, A343: 475, A345: 480, A346: 480, A359: 488, A35K: 488, A388: 488, BCS1: 447, BCS3: 447,
+  B712: 438, B732: 420, B733: 430, B734: 430, B735: 430, B736: 450, B737: 450, B738: 453, B739: 453, B37M: 453, B38M: 453, B39M: 453, B3XM: 453,
+  B752: 461, B753: 461, B762: 470, B763: 470, B764: 470, B772: 490, B77L: 490, B773: 490, B77W: 490, B778: 490, B779: 490,
+  B744: 493, B748: 493, B788: 488, B789: 488, B78X: 488, MD11: 480, DC10: 480, MD82: 440, MD83: 440, MD88: 440, MD90: 440,
+  E135: 430, E145: 430, E170: 450, E75L: 450, E75S: 450, E190: 450, E195: 450, E290: 460, E295: 460,
+  CRJ1: 424, CRJ2: 424, CRJ7: 450, CRJ9: 450, CRJX: 450, F70: 420, F100: 420, RJ85: 400, RJ1H: 400, SU95: 450, C919: 450, AJ27: 450,
+  AT43: 265, AT45: 270, AT46: 270, AT72: 275, AT75: 275, AT76: 275, DH8A: 270, DH8B: 270, DH8C: 285, DH8D: 360, SF34: 280, SB20: 330,
+  JS31: 260, JS32: 260, JS41: 270, B190: 280, D328: 335, J328: 400, SW4: 260, F50: 265, DHC6: 150, DHC7: 230, L410: 165, BE20: 290, BE9L: 240,
+  PC12: 270, C208: 175, BN2P: 140, TRIS: 140, C402: 185, C404: 190, PA31: 200, PA32: 150, C172: 120, C182: 140, C206: 145, SR22: 180,
+  C130: 290, C30J: 320, IL76: 430, AN12: 330, AN26: 235, B461: 400, B462: 400, B463: 400,
+  GLF4: 459, GLF5: 488, GLF6: 488, G280: 459, GLEX: 488, GL5T: 488, GL7T: 488, CL30: 459, CL35: 459, CL60: 459, C56X: 430, C68A: 440,
+  C700: 470, C750: 500, C25A: 400, C25B: 410, C510: 340, E50P: 390, E55P: 420, LJ45: 450, LJ60: 450, F2TH: 459, F900: 459, FA7X: 482, FA8X: 482, PC24: 425,
+};
+const typeCls = {};    // ICAO class + wake per type, from data/l/<hub>.json
+function cruise(t) {
+  if (CRUISE[t]) return CRUISE[t];
+  const c = typeCls[t]; if (!c) return 0;
+  if (c[0] === "H" || c[0] === "G") return 120;                       // helicopter, gyrocopter
+  if (c[2] === "J") return c[3] === "H" || c[3] === "J" ? 480 : c[3] === "M" ? 440 : 400;
+  if (c[2] === "T") return c[3] === "M" ? 290 : 250;
+  if (c[2] === "P") return c[1] === "1" ? 130 : 170;
+  return 0;
+}
+function hoursFor(t, nm) {
+  const v = cruise(t) || 450;          // unknown type: a typical jet
+  return nm / v + (v >= 380 ? 0.3 : v >= 220 ? 0.2 : 0.12);
+}
+function flightTime(t, nm) {
+  const v = cruise(t); if (!v || !nm) return "";
+  // climb and descent cost extra time over flying the same distance at cruise: more for jets, which climb higher
+  const extra = v >= 380 ? 0.3 : v >= 220 ? 0.2 : 0.12;
+  const m = Math.round((nm / v + extra) * 60);
+  return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m";
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// the phone sheet: the summary bar opens and closes it
+let sheetShift = 0;          // how far the map is moved up so the hub stays above the open sheet
+function sheet(open) {
+  document.body.classList.toggle("open", open); $("grip").textContent = open ? "▾" : "▴";
+  const want = open && small() ? -($("side").offsetHeight - $("sumbar").offsetHeight) / 2 : 0;
+  off[1] += want - sheetShift; sheetShift = want; dirty = true;
+}
+$("sumbar").onclick = () => { if (small()) sheet(!document.body.classList.contains("open")); };
+// ---- settings cog ----
+function paintLW() { $("lw").value = lineScale; $("lwv").textContent = lineScale + "×"; }
+function setLW(v) { lineScale = v; localStorage.setItem("lineScale", v); paintLW(); dirty = true; }
+$("lw").oninput = e => setLW(+e.target.value);
+$("lwreset").onclick = () => setLW(0.25);
+$("cog").onclick = e => { e.stopPropagation(); const p = $("setp"); p.hidden = !p.hidden; $("cog").setAttribute("aria-expanded", !p.hidden); };
+document.addEventListener("pointerdown", e => { if (!$("setp").hidden && !e.target.closest(".set")) { $("setp").hidden = true; $("cog").setAttribute("aria-expanded", false); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("setp").hidden = true; });
+paintLW();
+$("mode").querySelectorAll("button").forEach(b => b.onclick = () => { everything = b.dataset.all === "1"; route(); paintMode(); });
+function paintMode() {
+  $("mode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.all === "1") === everything));
+  $("mode").style.display = hub ? "" : "none";
+}
+
+function showHub() {
+  const el = $("list");
+  paintMode();
+  if (!hub) {
+    const sampled = index.some(a => a[7]);
+    $("sum").innerHTML = `<b>Airports</b> <span class="dim">· busiest first</span>`;
+    el.innerHTML = `<div class="pad dim">Search for an airport or tap one on the map. Each line from it is a route an airline flies; tap one for its flights and aircraft.</div>` +
+      (sampled ? "" : `<div class="pad dim">Still learning which flights are flying (from live ADS-B); for now the map shows every known route.</div>`) +
+      `<h4>Busiest</h4>` +
+      index.slice(0, 40).map(a => `<div class="row" data-ap="${esc(a[0])}"><span><b>${esc(a[0])}</b> ${esc(a[3] || a[2])}</span><span class="n">${a[7] || a[6]}</span></div>`).join("") + FOOT;
+    el.querySelectorAll("[data-ap]").forEach(r => r.onclick = () => go(r.dataset.ap));
+    return;
+  }
+  const h = hub.hub, sp = hub.spokes;
+  const flights = sp.reduce((n, s) => n + s.out, 0);
+  $("sum").innerHTML = `<b>${esc(h.id)}</b> ${esc(h.city || h.name)} <span class="dim">· ${plural(visibleSpokes().length, "destination")}${airline ? " · " + esc((hub.airlines.find(x => x[0] === airline) || [])[2] || airline) : ""}${legType ? " · " + esc(legType) : ""}${lenB != null ? " · " + LENS[lenB][2] : ""}</span>`;
+  // aircraft types at this hub (for the airline picked, if any): type -> destinations
+  const tys = new Map();
+  const spL = lenB == null ? sp : sp.filter(s => inLen(s, lenB));
+  if (hubFlights) for (const s of spL) for (const t of new Set(spokeFlights(s.id, airline, null).flatMap(f => f.types))) tys.set(t, (tys.get(t) || 0) + 1);
+  const tlist = [...tys.entries()].sort((x, y) => y[1] - x[1]);
+  if (legType && !tys.has(legType)) tlist.push([legType, 0]);
+  const alDest = code => spL.filter(s => legType ? spokeFlights(s.id, code, legType).length : s.airlines.some(x => x[0] === code)).length;
+  el.innerHTML = `<div class="pad"><button class="x" id="xhub" title="Back to all airports" aria-label="Back to all airports">✕</button><div class="big">${esc(h.id)} <span class="dim" style="font-weight:normal">${esc(h.iata)}</span></div>
+      <div>${esc(h.name)}</div><div class="dim">${esc([h.city, h.country].filter(Boolean).join(", "))}</div>
+      <div style="margin-top:6px">${plural(sp.length, "destination")} · ${plural(hub.airlines.length, "airline")} · ${plural(flights, "departing flight number")}</div>
+      <div class="dim" style="margin-top:4px">${everything ? "All known routes, including ones not seen lately (dashed). Some are long gone." :
+        "Flights seen in the last 14 days." + (hub.hidden ? ` ${plural(hub.hidden, "more destination")} under All.` : "")}</div></div>
+    <div class="tabs"><button data-tab="al" class="${listTab === "al" ? "on" : ""}">Airlines</button><button data-tab="ty" class="${listTab === "ty" ? "on" : ""}">Aircraft</button><button data-tab="len" class="${listTab === "len" ? "on" : ""}">Length</button><input id="lq"${listTab === "len" ? " hidden" : ""} type="search" placeholder="Search ${listTab === "al" ? "airlines" : "aircraft"}…" autocomplete="off" spellcheck="false" value="${esc(listQ)}"><button id="lqx" title="Clear search" aria-label="Clear search"${listQ ? "" : " hidden"}>✕</button></div>
+    ${airline || legType || lenB != null ? `<div class="fchips">${airline ? `<button id="xal" title="Show all airlines">${esc((hub.airlines.find(a => a[0] === airline) || [])[2] || airline)} ✕</button>` : ""}${legType ? `<button id="xty" title="Show all aircraft">${esc(legType)} ✕</button>` : ""}${lenB != null ? `<button id="xlen" title="Any length">${LENS[lenB][2]} ✕</button>` : ""}</div>` : ""}
+    ${listTab === "al" ? hub.airlines.map(a => `<div class="row${airline === a[0] ? " on" : ""}" data-al="${esc(a[0])}" data-k="${esc([a[0], a[2], a[1]].join(" "))}"><span><b>${esc(a[2] || a[0])}</b> ${esc(a[1])}${(hub.parking[a[0]] || []).length ? ` <span class="dim">· ${hub.parking[a[0]].slice(0, 2).map(t => esc(t[0])).join(", ")}</span>` : ""}</span><span class="n">${alDest(a[0])}</span></div>`).join("") || `<div class="pad dim">No flights seen here in the last 14 days.</div>`
+    : listTab === "len" ? LENS.map(([, , label], i) => {
+        const base = legType ? sp.filter(s => spokeCount(s) > 0) : sp.filter(s => !airline || s.airlines.some(a => a[0] === airline));
+        const n = base.filter(s => inLen(s, i)).length;
+        return `<div class="row${lenB === i ? " on" : ""}" data-len="${i}"><span><b>${label}</b></span><span class="n">${n}</span></div>`; }).join("")
+    : tlist.map(([t, n]) => `<div class="row${legType === t ? " on" : ""}" data-ty="${esc(t)}" data-k="${esc(t + " " + (typeNames[t] || ""))}"><span><b>${esc(t)}</b> ${esc(typeNames[t] ? typeName(typeNames[t]) : "")}</span><span class="n">${n}</span></div>`).join("") || `<div class="pad dim">${hubFlights ? "No aircraft types seen." : "Loading…"}</div>`}
+    <h4>Destinations</h4>
+    ${visibleSpokes().sort((a, b) => spokeCount(b) - spokeCount(a)).map(s => `<div class="row" data-to="${esc(s.id)}"><span><b>${esc(s.id)}</b> ${esc(s.city || s.name)}</span><span class="n">${spokeCount(s)}</span></div>`).join("")}` + FOOT;
+  el.querySelectorAll("[data-al]").forEach(r => r.onclick = () => setFilter(airline === r.dataset.al ? null : r.dataset.al, legType));
+  el.querySelectorAll("[data-ty]").forEach(r => r.onclick = () => setFilter(airline, legType === r.dataset.ty ? null : r.dataset.ty));
+  el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (listTab !== b.dataset.tab) { listTab = b.dataset.tab; listQ = ""; showHub(); } });
+  // search box: hide the airline / aircraft rows that don't match (all words, any order)
+  const lq = $("lq"), filterRows = () => {
+    const words = listQ.toLowerCase().split(/\s+/).filter(Boolean);
+    el.querySelectorAll("[data-k]").forEach(r => { const k = r.dataset.k.toLowerCase(); r.style.display = words.every(w => k.includes(w)) ? "" : "none"; });
+  };
+  const lqx = $("lqx");
+  lq.oninput = () => { listQ = lq.value; lqx.hidden = !listQ; filterRows(); };
+  lqx.onclick = () => { lq.value = listQ = ""; lqx.hidden = true; filterRows(); lq.focus(); };
+  lq.onkeydown = e => { if (e.key === "Escape") { lq.value = listQ = ""; lqx.hidden = true; filterRows(); lq.blur(); }
+    else if (e.key === "Enter") { const r = [...el.querySelectorAll("[data-k]")].find(r => r.style.display !== "none"); if (r) r.click(); } };
+  filterRows();
+  const xal = $("xal"); if (xal) xal.onclick = () => setFilter(null, legType);
+  const xty = $("xty"); if (xty) xty.onclick = () => setFilter(airline, null);
+  const xlen = $("xlen"); if (xlen) xlen.onclick = () => { lenB = null; setFilter(airline, legType); };
+  el.querySelectorAll("[data-len]").forEach(r => r.onclick = () => { lenB = lenB === +r.dataset.len ? null : +r.dataset.len; setFilter(airline, legType); });
+  el.querySelectorAll("[data-to]").forEach(r => r.onclick = () => go(hub.hub.id, r.dataset.to));
+  $("xhub").onclick = () => go("");
+}
+
+function showLeg(keepScroll) {
+  const box = $("card");
+  document.body.classList.toggle("leg", !!leg);
+  if (!leg) { box.innerHTML = ""; if (hub) showHub(); return; }
+  const a = leg.a, b = leg.b;
+  let all = leg.flights; if (airline) all = all.filter(f => f.airline === airline);
+  const cut = Date.now() / 1000 - leg.recent_s, lately = f => f.seen >= cut;
+  const old = all.filter(f => !lately(f)), showOld = everything || legOld || !all.some(lately);
+  const shown = showOld ? all : all.filter(lately);
+  const types = {}; for (const f of shown) for (const [t, n, name] of f.types) types[t] = [(types[t] || [0])[0] + n, name];
+  const tlist = Object.entries(types).sort((x, y) => y[1][0] - x[1][0]);
+  if (legType && !types[legType]) tlist.push([legType, [0, ""]]);
+  const fl = legType ? shown.filter(f => f.types.some(t => t[0] === legType)) : shown;
+  const usual = (end, code) => (leg.usual[end] || {})[code] || [];
+  const flPark = f => [[a.id, f.park[0], 0], [b.id, f.park[1], 1]].map(([id, r, end]) =>
+      r.length ? `<div class="sub">At ${esc(id)}: <span style="color:var(--fg2)">${esc(parkText(r))}</span></div>`
+      : usual(end, f.airline).length ? `<div class="sub" title="Where ${esc(f.name)} usually parks at ${esc(id)}; this flight hasn't been seen parked">At ${esc(id)}: usually <span style="color:var(--fg2)">${esc(usual(end, f.airline).join(" or "))}</span></div>` : "").join("");
+  const flRow = f => {
+    const extra = [f.flight && f.cs !== f.flight ? `<span class="m">${esc(f.cs)}</span>` : "",
+                   f.route.length > 2 ? f.route.map(esc).join(" – ") : ""].filter(Boolean).join(" · ");
+    return `<div class="fl${lately(f) ? "" : " old"}">
+      <b>${esc(f.flight || f.cs)}</b><span class="al">${esc(f.name)}</span><span class="ago">${f.seen ? ago(f.seen) : "not seen"}</span>
+      ${f.types.length ? `<div class="sub">${f.types.slice(0, 3).map(([t, , name]) => `<span class="m">${esc(t)}</span>${name ? " " + esc(typeName(name)) : ""}`).join(", ")}</div>` : ""}
+      ${(() => { const t = (f.types.find(x => !legType || x[0] === legType) || [])[0], ft = t && flightTime(t, leg.nm);
+        return `<div class="sub"${ft ? ` title="Estimate for the ${esc(t)} at its typical cruise speed (${cruise(t)}kt), climb and descent included; no wind"` : ""}>${ft ? `about <span class="m">${ft}</span> · ` : ""}<span class="m">${leg.nm.toLocaleString()}</span>nm</div>`; })()}
+      ${extra ? `<div class="sub">${extra}</div>` : ""}
+      ${f.ok ? `<div class="sub" title="In the last 14 days this flight number stood on the ground at every airport of its route">Seen on the ground at ${f.route.length > 2 ? "every stop" : "both ends"}</div>` : ""}
+      ${flPark(f)}</div>`;
+  };
+  $("sum").innerHTML = `<b>${esc(a.id)} – ${esc(b.id)}</b> <span class="dim">· ${leg.nm.toLocaleString()}nm · ${plural(fl.length, "flight")}</span>`;
+  box.innerHTML = `<button class="x" id="close" title="Close">✕</button>
+    <div class="big">${esc(a.id)} – ${esc(b.id)}</div>
+    <div class="dim">${esc(b.name)}${b.city ? ", " + esc(b.city) : ""} · ${leg.nm.toLocaleString()}nm</div>
+    ${tlist.length ? `<div class="chips pick" style="margin-top:6px">${tlist.map(([t, v]) => `<span data-ty="${esc(t)}" class="${legType === t ? "on" : ""}" title="${esc(v[1] ? typeName(v[1]) : t)}${legType === t ? " · tap again for all" : " · show only these"}">${esc(t)}</span>`).join("")}</div>` : ""}
+    <button class="tb" id="mkhub">Show ${esc(b.id)}'s routes</button>
+    ${fl.length ? [[a, b, fl.filter(f => f.dir === "out")], [b, a, fl.filter(f => f.dir !== "out")]].filter(g => g[2].length)
+      .map(([x, y, g]) => `<div class="dir">${esc(x.id)} to ${esc(y.id)} <span class="dim">· ${plural(g.length, "flight")}</span></div>` + g.map(flRow).join("")).join("")
+      : `<div class="dim" style="margin-top:10px">No flights.</div>`}` +
+    (old.length && !showOld ? `<div style="margin-top:8px"><a href="#" class="lk" id="showold">${plural(old.length, "more flight number")} not seen lately</a></div>` : "") +
+    (showOld && old.length ? `<div class="dim" style="margin-top:8px">Dimmed: in the route list but not seen flying in the last 14 days. Some are long gone.</div>` : "");
+  if (!keepScroll) box.scrollTop = 0;
+  box.querySelectorAll("[data-ty]").forEach(c => c.onclick = () => setFilter(airline, legType === c.dataset.ty ? null : c.dataset.ty));
+  $("close").onclick = () => go(a.id);
+  $("mkhub").onclick = () => go(b.id);
+  const so = $("showold"); if (so) so.onclick = e => { e.preventDefault(); legOld = true; showLeg(); };
+  if (small()) sheet(true);
+}
+
+// ---- search ----
+let qTimer = 0, sel = -1, found = [];
+$("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(search, 150); });
+$("q").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { sel = Math.max(0, Math.min(found.length - 1, sel + (e.key === "ArrowDown" ? 1 : -1))); paint(); e.preventDefault(); }
+  else if (e.key === "Enter" && found.length) { choose(found[Math.max(0, sel)][0]); }
+  else if (e.key === "Escape") { $("q").value = ""; found = []; paint(); }
+});
+async function search() {
+  const q = $("q").value.trim();
+  found = searchIndex(q); sel = found.length ? 0 : -1; paint();
+}
+function paint() {
+  $("results").innerHTML = found.map((a, i) => `<div data-i="${i}" class="${i === sel ? "sel" : ""}"><b>${esc(a[0])}</b>${esc(a[2])}
+    <small>${esc(a[3] || "")}${a[3] ? ", " : ""}${esc(a[4])} · <span class="m">${a[5]}</span> destination${a[5] === 1 ? "" : "s"}</small></div>`).join("") ||
+    ($("q").value.trim() ? `<div class="dim" style="cursor:default">No airport with airline routes matches.</div>` : "");
+  $("results").querySelectorAll("[data-i]").forEach(d => d.onclick = () => choose(found[+d.dataset.i][0]));
+}
+function choose(id) { $("q").value = ""; found = []; paint(); $("q").blur(); if (small()) sheet(false); go(id); }
+$("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("q")) { found = []; paint(); } }, 200));
+
+// ---- start ----
+new ResizeObserver(resize).observe(wrap); resize();
+scale = fitScale(2600);       // first view: North America to Europe
+fetch("lines.json").then(r => r.json()).then(l => { lines = l; dirty = true; });
+getJSON("data/airports.json").then(d => {
+  index = d.airports; built = d.built; RECENT_S = d.recent_s || RECENT_S;
+  for (const a of index) { if (a[1] && !byCode.has(a[1].toUpperCase())) byCode.set(a[1].toUpperCase(), a); }
+  for (const a of index) byCode.set(a[0].toUpperCase(), a);
+  if (!index.some(a => a[7])) everything = true;      // nothing sampled yet: every known route
+  dirty = true; route();
+});
+</script>
+</body>
+</html>

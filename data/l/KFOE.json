@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"GTI":"Atlas Air","UAL":"United Airlines"},"types":{},"cls":{},"legs":{"KACT":{"nm":447,"flights":[["UAL2516","UA 2516","UAL",0,"KACT-KFOE",0,[],[[],[]],0]]},"KVCV":{"nm":1074,"flights":[["GTI8444","5Y 8444","GTI",0,"KVCV-KFOE",0,[],[[],[]],0]]}}}

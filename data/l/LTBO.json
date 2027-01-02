@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"THY":"Turkish Airlines"},"types":{},"cls":{},"legs":{"LTBA":{"nm":141,"flights":[["THY5594","TK 5594","THY",1,"LTBO-LTBA",0,[],[[],[]],0]]},"LTFM":{"nm":159,"flights":[["THY4PH","TK 4PH","THY",1,"LTBO-LTFM",0,[],[[],[]],0]]}}}

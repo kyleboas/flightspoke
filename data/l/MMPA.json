@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"RFD":"Aerus"},"types":{},"cls":{},"legs":{"MMVR":{"nm":113,"flights":[["RFD231","","RFD",1,"MMPA-MMVR",0,[],[[],[]],0],["RFD230","","RFD",0,"MMVR-MMPA",0,[],[[],[]],0]]}}}

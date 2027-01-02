@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"DQA":"Maldivian"},"types":{},"cls":{},"legs":{"VRMD":{"nm":34,"flights":[["DQA286","Q2 286","DQA",0,"VRMM-VRMD-VREI-VRMM",0,[],[[],[]],0]]},"VRMM":{"nm":96,"flights":[["DQA286","Q2 286","DQA",1,"VRMM-VRMD-VREI-VRMM",0,[],[[],[]],0]]}}}

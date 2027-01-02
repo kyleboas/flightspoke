@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AAY":"Allegiant Air","CKS":"Kalitta Air"},"types":{},"cls":{},"legs":{"KVCV":{"nm":2102,"flights":[["AAY8047","G4 8047","AAY",1,"PAEI-KVCV",0,[],[[],[]],0]]},"RODN":{"nm":3860,"flights":[["CKS419","K4 419","CKS",0,"RODN-PAEI",0,[],[[],[]],0]]}}}

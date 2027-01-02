@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"BRG":"Bering Air"},"types":{"C408":"CESSNA 408 SkyCourier"},"cls":{"C408":"L2TL"},"legs":{"PAOT":{"nm":128,"flights":[["BRG1062","8E 1062","BRG",1,"PAOT-PAGH-PAOT",1797637178,[["C408",5]],[[],[]],0],["BRG1062","8E 1062","BRG",0,"PAOT-PAGH-PAOT",1797637178,[["C408",5]],[[],[]],0]]}}}

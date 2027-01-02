@@ -1,0 +1,6 @@
+/data/*
+  Cache-Control: public, max-age=900
+/lines.json
+  Cache-Control: public, max-age=86400
+/
+  Cache-Control: no-cache

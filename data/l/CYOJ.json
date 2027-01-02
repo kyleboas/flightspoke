@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CWA":"Canadian Western Airlines"},"types":{"B350":"BEECHCRAFT Super King Air 350"},"cls":{"B350":"L2TM"},"legs":{"CYEG":{"nm":341,"flights":[["CWA935","W2 935","CWA",0,"CYEG-CYOJ",1798670343,[["B350",65]],[[],[]],0]]}}}

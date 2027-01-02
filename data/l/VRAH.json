@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"DQA":"Maldivian"},"types":{"AT76":"ATR-72-600","AT46":"ATR-42-600","DH8C":"DE HAVILLAND DHC-8-300 Dash 8"},"cls":{"AT76":"L2TM","AT46":"L2TM","DH8C":"L2TM"},"legs":{"VRMM":{"nm":171,"flights":[["DQA470","Q2 470","DQA",0,"VRMM-VRAH",1797700267,[["AT76",1],["AT46",1],["DH8C",1]],[[],[]],0]]}}}

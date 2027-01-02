@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AER":"Alaska Central Express"},"types":{},"cls":{},"legs":{"PANC":{"nm":301,"flights":[["AER981","KO 981","AER",1,"PANC-PANV-PANC",0,[],[[],[]],0],["AER981","KO 981","AER",0,"PANC-PANV-PANC",0,[],[[],[]],0]]}}}

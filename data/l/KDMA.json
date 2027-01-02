@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"FDX":"FedEx Express","SCX":"Sun Country Airlines"},"types":{},"cls":{},"legs":{"KOFF":{"nm":897,"flights":[["SCX8915","SY 8915","SCX",1,"KDMA-KOFF",0,[],[[],[]],0]]},"KORD":{"nm":1243,"flights":[["FDX9793","FX 9793","FDX",0,"KORD-KDMA",0,[],[[],[]],0]]}}}

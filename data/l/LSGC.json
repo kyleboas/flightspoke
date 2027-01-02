@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"AGV":"Air Glaciers"},"types":{},"cls":{},"legs":{"LFKC":{"nm":286,"flights":[["AGV12T","7T 12T","AGV",1,"LSGC-LFKC",0,[],[[],[]],0]]},"LIRJ":{"nm":298,"flights":[["AGV21Q","7T 21Q","AGV",0,"LIRJ-LSGC",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SLX":"Sete Linhas A\u00e9reas"},"types":{},"cls":{},"legs":{"SNDC":{"nm":45,"flights":[["SLX6403","","SLX",1,"SBAA-SNDC-SBMA-SBBE",0,[],[[],[]],0],["SLX6402","","SLX",0,"SBBE-SBMA-SNDC-SBAA",0,[],[[],[]],0]]}}}

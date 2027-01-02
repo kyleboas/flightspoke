@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"DAP":"Aerov\u00edas DAP"},"types":{"RJ85":"AVRO RJ-85 Avroliner"},"cls":{"RJ85":"L4JM"},"legs":{"SCEL":{"nm":767,"flights":[["DAP544","V5 544","DAP",0,"SCEL-SCKP",1798114998,[["RJ85",3]],[[],[]],0]]}}}

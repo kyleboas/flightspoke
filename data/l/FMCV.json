@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"EWR":"EWA Air"},"types":{},"cls":{},"legs":{"FMCZ":{"nm":64,"flights":[["EWR289","ZD 289","EWR",1,"FMCV-FMCZ",0,[],[[],[]],0],["EWR288","ZD 288","EWR",0,"FMCZ-FMCV",0,[],[[],[]],0]]}}}

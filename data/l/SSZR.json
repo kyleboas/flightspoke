@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"NHG":"NHT Linhas A\u00e9reas"},"types":{},"cls":{},"legs":{"SBNM":{"nm":29,"flights":[["NHG4504","","NHG",1,"SBPA-SSZR-SBNM-SBPA",0,[],[[],[]],0]]},"SBPA":{"nm":216,"flights":[["NHG4504","","NHG",0,"SBPA-SSZR-SBNM-SBPA",0,[],[[],[]],0]]}}}

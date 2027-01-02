@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ACN":"Azul Conecta"},"types":{"C208":"CESSNA 208 Caravan"},"cls":{"C208":"L1TL"},"legs":{"SBCT":{"nm":111,"flights":[["ACN5443","2F 5443","ACN",1,"SSUV-SBCT",1796923723,[["C208",1]],[[],[]],0],["ACN5444","2F 5444","ACN",0,"SBCT-SSUV",0,[],[[],[]],0]]}}}

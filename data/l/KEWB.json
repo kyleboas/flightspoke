@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"KAP":"Cape Air"},"types":{},"cls":{},"legs":{"KACK":{"nm":48,"flights":[["KAP4061","9K 4061","KAP",0,"KACK-KEWB",0,[],[[],[]],0]]},"KBOS":{"nm":41,"flights":[["KAP3641","9K 3641","KAP",1,"KEWB-KBOS",0,[],[[],[]],0],["KAP3661","9K 3661","KAP",1,"KEWB-KBOS",0,[],[[],[]],0]]}}}

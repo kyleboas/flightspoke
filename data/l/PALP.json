@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CON":"Continental Oil"},"types":{"DH8D":"DE HAVILLAND DHC-8-400 Dash 8"},"cls":{"DH8D":"L2TM"},"legs":{"PANC":{"nm":551,"flights":[["CON232","","CON",1,"PALP-PANC",1798082936,[["DH8D",4]],[[],[["South Terminal","",2]]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LLR":"Alliance Air"},"types":{"AT76":"ATR-72-600"},"cls":{"AT76":"L2TM"},"legs":{"VABB":{"nm":293,"flights":[["LLR634","9I 634","LLR",1,"VAAM-VABB",1797749322,[["AT76",7]],[[],[]],0],["LLR633","9I 633","LLR",0,"VABB-VAAM",1797746922,[["AT76",10]],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ATC":"Air Tanzania"},"types":{},"cls":{},"legs":{"HTDA":{"nm":363,"flights":[["ATC107","TC 107","ATC",1,"HTMB-HTDA",0,[],[[],[]],0],["ATC121","TC 121","ATC",1,"HTMB-HTDA",0,[],[[],[]],0],["ATC106","TC 106","ATC",0,"HTDA-HTMB",0,[],[[],[]],0]]}}}

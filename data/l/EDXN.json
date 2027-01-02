@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"MNB":"MNG Airlines"},"types":{},"cls":{},"legs":{"LTBA":{"nm":1117,"flights":[["MNB900","MB 900","MNB",0,"LTBA-EDXN",0,[],[[],[]],0]]},"LTFJ":{"nm":1134,"flights":[["MNB901","MB 901","MNB",1,"EDXN-LTFJ",0,[],[[],[]],0]]}}}

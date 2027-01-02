@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"LNK":"Airlink"},"types":{},"cls":{},"legs":{"FAOR":{"nm":1988,"flights":[["LNK132","4Z 132","LNK",1,"FHSH-FAOR",0,[],[[],[]],0]]},"FYWB":{"nm":1222,"flights":[["LNK131","4Z 131","LNK",0,"FAOR-FYWB-FHSH",0,[],[[],[]],0]]}}}

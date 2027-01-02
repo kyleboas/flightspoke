@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SYR":"Syrian Arab Airlines"},"types":{},"cls":{},"legs":{"ESSA":{"nm":1627,"flights":[["SYR448","RB 448","SYR",0,"ESSA-OSKL-OSDI",0,[],[[],[]],0]]},"OSDI":{"nm":315,"flights":[["SYR448","RB 448","SYR",1,"ESSA-OSKL-OSDI",0,[],[[],[]],0]]}}}

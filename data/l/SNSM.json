@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"ACN":"Azul Conecta"},"types":{},"cls":{},"legs":{"SBBE":{"nm":80,"flights":[["ACN5322","2F 5322","ACN",1,"SNSM-SBBE",0,[],[[],[]],0],["ACN5325","2F 5325","ACN",0,"SBBE-SNSM",0,[],[[],[]],0]]}}}

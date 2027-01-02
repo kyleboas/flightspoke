@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"CES":"China Eastern Airlines"},"types":{},"cls":{},"legs":{"ZLXN":{"nm":111,"flights":[["CES2192","MU 2192","CES",1,"ZLHB-ZLXN",0,[],[[],[]],0],["CES2191","MU 2191","CES",0,"ZLXN-ZLHB",0,[],[[],[]],0]]}}}

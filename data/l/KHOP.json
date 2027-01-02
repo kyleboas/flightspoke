@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"COA":"Continental Airlines","DAL":"Delta Air Lines"},"types":{},"cls":{},"legs":{"EDFH":{"nm":3934,"flights":[["COA1920","CO 1920","COA",1,"KHOP-EDFH",0,[],[[],[]],0],["DAL8956","DL 8956","DAL",1,"KHOP-EDFH",0,[],[[],[]],0]]}}}

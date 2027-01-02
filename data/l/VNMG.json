@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"JAF":"TUI fly Belgium"},"types":{},"cls":{},"legs":{"VNKT":{"nm":61,"flights":[["JAF172","TB 172","JAF",1,"VNMG-VNKT",0,[],[[],[]],0],["JAF171","TB 171","JAF",0,"VNKT-VNMG",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SNC":"Air Cargo Carriers"},"types":{},"cls":{},"legs":{"KCAE":{"nm":101,"flights":[["SNC1309","2Q 1309","SNC",1,"KSBO-KCAE",0,[],[[],[]],0],["SNC1310","2Q 1310","SNC",0,"KCAE-KSBO",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"TIB":"TRIP Linhas A\u00e9reas"},"types":{},"cls":{},"legs":{"SBTF":{"nm":96,"flights":[["TIB5524","T4 5524","TIB",0,"SBEG-SBTF-SWOB-SDCG-SBTT",0,[],[[],[]],0]]},"SDCG":{"nm":179,"flights":[["TIB5524","T4 5524","TIB",1,"SBEG-SBTF-SWOB-SDCG-SBTT",0,[],[[],[]],0]]}}}

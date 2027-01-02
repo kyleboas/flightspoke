@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"VRE":"Air Cote d'Ivoire"},"types":{},"cls":{},"legs":{"DIAP":{"nm":336,"flights":[["VRE59","HF 59","VRE",1,"DIAP-DIMN-DIOD-DIAP",0,[],[[],[]],0]]},"DIMN":{"nm":136,"flights":[["VRE59","HF 59","VRE",0,"DIAP-DIMN-DIOD-DIAP",0,[],[[],[]],0]]}}}

@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"SWG":"Sunwing Airlines"},"types":{},"cls":{},"legs":{"CYUL":{"nm":1521,"flights":[["SWG659","WG 659","SWG",1,"MUMZ-CYUL",0,[],[[],[]],0],["SWG658","WG 658","SWG",0,"CYUL-MUMZ",0,[],[[],[]],0]]},"MUCU":{"nm":73,"flights":[["SWG662","WG 662","SWG",0,"CYUL-MUCU-MUMZ",0,[],[[],[]],0]]}}}

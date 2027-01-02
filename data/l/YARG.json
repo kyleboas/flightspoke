@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"VOZ":"Virgin Australia"},"types":{},"cls":{},"legs":{"YPPH":{"nm":1143,"flights":[["VOZ9202","VA 9202","VOZ",1,"YARG-YPPH",0,[],[[],[]],0],["VOZ9201","VA 9201","VOZ",0,"YPPH-YARG",0,[],[[],[]],0]]}}}

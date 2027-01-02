@@ -1,0 +1,1 @@
+{"fields":["cs","flight","airline","out","route","seen","types","park","ok"],"airlines":{"DAL":"Delta Air Lines","GTI":"Atlas Air"},"types":{},"cls":{},"legs":{"OTBH":{"nm":2237,"flights":[["GTI119","5Y 119","GTI",1,"LIPA-OTBH",0,[],[[],[]],0],["DAL8963","DL 8963","DAL",1,"LIPA-OTBH",0,[],[[],[]],0]]}}}
